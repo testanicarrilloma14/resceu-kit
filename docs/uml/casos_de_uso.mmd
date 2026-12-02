@@ -1,0 +1,57 @@
+flowchart LR
+    %% Diagrama de casos de uso de rescEU-Kit (UD3).
+    %% Mermaid no tiene muñecos de actor: los actores son las cajas azules.
+    CIU["«actor»<br/><b>Ciudadano</b>"]
+
+    subgraph PUB["Sistema rescEU-Kit · parte pública (tienda)"]
+        direction TB
+        UC1(["Calcular suministros 72h"])
+        UC3(["Ver catálogo"])
+        UC4(["Gestionar carrito"])
+        UC5(["Comprar kit"])
+        UC6(["Verificar stock"])
+        UC7(["Procesar pago simulado"])
+        UC8(["Cifrar datos personales"])
+        UC2(["Añadir kit recomendado<br/>con un clic"])
+        UC9(["Descargar Ficha de<br/>Resiliencia PDF"])
+    end
+
+    ALM["«actor»<br/><b>Administrador<br/>de Almacén</b>"]
+    PC["«actor»<br/><b>Coordinador de<br/>Protección Civil</b>"]
+
+    subgraph INT["Sistema rescEU-Kit · panel interno"]
+        direction TB
+        UC11(["Actualizar inventario<br/>(reponer stock)"])
+        UC13(["Activar Alerta Roja"])
+        UC14(["Bloquear venta individual<br/>de kits médicos"])
+        UC15(["Bloquear, liberar y<br/>enviar stock"])
+        UC16(["Consultar auditoría"])
+        UC10(["Iniciar sesión"])
+        UC12(["Gestionar proveedores<br/>(fuera del alcance del MVP)"])
+    end
+
+    CIU --- UC1
+    CIU --- UC3
+    CIU --- UC4
+    CIU --- UC5
+    UC2 -. "«extend»" .-> UC1
+    UC5 -. "«include»" .-> UC6
+    UC5 -. "«include»" .-> UC7
+    UC5 -. "«include»" .-> UC8
+    UC9 -. "«extend»" .-> UC5
+
+    ALM --- UC11
+    ALM --- UC12
+    PC --- UC13
+    PC --- UC15
+    PC --- UC16
+    UC13 -. "«include»" .-> UC14
+    UC11 -. "«include»" .-> UC10
+    UC13 -. "«include»" .-> UC10
+    UC15 -. "«include»" .-> UC10
+    UC16 -. "«include»" .-> UC10
+
+    classDef actor fill:#e3eef3,stroke:#0b4f6c,stroke-width:2px,color:#18212b
+    classDef fuera stroke-dasharray:5 5,color:#6f7886
+    class CIU,ALM,PC actor
+    class UC12 fuera

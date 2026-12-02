@@ -1,0 +1,53 @@
+sequenceDiagram
+    autonumber
+    %% Secuencia del checkout de rescEU-Kit (UD3): transacción ACID.
+    actor C as Ciudadano
+    participant V as VistaCheckout<br/>(routes/compra.py)
+    participant S as PedidoService<br/>(pedido_service.py)
+    participant I as KitRepository<br/>(inventario)
+    participant P as PasarelaPago<br/>(pago_service.py, simulada)
+    participant X as Cifrador
+    participant R as PedidoRepository
+    participant D as SQLite
+    participant G as GuiaService<br/>(ficha PDF)
+
+    C->>V: POST /checkout (datos de envío)
+    V->>S: confirmar_pedido(carrito, datos, hogar)
+    S->>S: validar_datos_envio(datos)
+    S->>D: BEGIN IMMEDIATE
+    opt Alerta Roja activa
+        S->>S: comprobar_reglas_alerta(kits, carrito)
+    end
+    loop cada línea del carrito
+        S->>I: descontar_stock(kit_id, cantidad)
+        I->>D: UPDATE kits SET stock = stock - n<br/>WHERE stock - bloqueado >= n
+        alt no hay stock suficiente
+            I-->>S: False
+            S->>D: ROLLBACK
+            S-->>V: StockInsuficienteError
+            V-->>C: "Solo quedan N unidades..."
+        else stock reservado
+            I-->>S: True
+        end
+    end
+    S->>S: calcular_totales(subtotal, familia_numerosa)
+    S->>P: procesar_cobro(total)
+    alt cobro rechazado
+        P-->>S: PagoRechazadoError
+        S->>D: ROLLBACK
+        S-->>V: error de pago
+        V-->>C: "No se ha podido procesar el pago"
+    else cobro aceptado
+        P-->>S: referencia SIM-XXXX
+    end
+    S->>X: cifrar(nombre, email, teléfono, dirección)
+    X-->>S: datos cifrados
+    S->>R: insertar_pedido() e insertar_linea()
+    R->>D: INSERT pedidos / lineas_pedido
+    S->>D: COMMIT
+    S-->>V: código RK-XXXXXXXX
+    V-->>C: 302 → página "Pedido confirmado"
+    C->>V: GET /pedido/RK-XXXXXXXX/guia.pdf (automático a los 2 s)
+    V->>G: construir_guia(pedido, líneas, hogar, días)
+    G-->>V: PDF
+    V-->>C: descarga de la Ficha de Resiliencia

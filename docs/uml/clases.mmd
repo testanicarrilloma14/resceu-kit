@@ -1,0 +1,122 @@
+classDiagram
+    direction LR
+    %% Diagrama de clases del dominio de rescEU-Kit (UD3).
+    %% Las clases son dataclasses de app/models/; Pedido y LineaPedido son tablas SQLite.
+
+    class CategoriaKit {
+        <<enumeration>>
+        FAMILIAR
+        MEDICO
+        BLACKOUT
+        GO_BAG
+    }
+    class Kit {
+        +id: int
+        +sku: str
+        +nombre: str
+        +categoria_slug: str
+        +precio_centimos: int
+        +stock: int
+        +stock_bloqueado: int
+        +litros_agua: int
+        +raciones: int
+        +peso_kg: float
+        +vida_util_meses: int
+        +disponible() int
+        +es_prioritario() bool
+        +tiene_stock(cantidad: int) bool
+        +precio_total_centimos(cantidad: int) int
+        +estado_stock(alerta_activa: bool) str
+    }
+    class ElementoKit {
+        +nombre_articulo: str
+        +cantidad: int
+        +es_critico: bool
+    }
+    class Hogar {
+        +adultos: int
+        +ninos: int
+        +ancianos: int
+        +bebes: int
+        +mascotas: int
+        +personas() int
+    }
+    class Necesidades {
+        +dias: int
+        +litros_agua: int
+        +kcal_totales: int
+        +raciones: int
+    }
+    class Recomendacion {
+        +sku: str
+        +cantidad: int
+        +motivo: str
+    }
+    class ResumenCarrito {
+        +total_centimos() int
+        +unidades() int
+        +peso_kg() float
+    }
+    class LineaCarrito {
+        +cantidad: int
+        +subtotal_centimos() int
+        +supera_disponible() bool
+    }
+    class DatosEnvio {
+        +nombre: str
+        +email: str
+        +telefono: str
+        +direccion: str
+        +acepta_privacidad: bool
+        +familia_numerosa: bool
+    }
+    class Totales {
+        +subtotal: int
+        +descuento: int
+        +total: int
+        +base_imponible: int
+        +iva: int
+    }
+    class Pedido {
+        <<tabla SQLite>>
+        +codigo: str
+        +creado_en: str
+        +referencia_pago: str
+        +dias_autonomia: int
+        -nombre_cifrado: str
+        -email_cifrado: str
+        -telefono_cifrado: str
+        -direccion_cifrada: str
+    }
+    class LineaPedido {
+        <<tabla SQLite>>
+        +cantidad: int
+        +precio_unitario_centimos: int
+    }
+    class UsuarioPanel {
+        <<tabla SQLite>>
+        +usuario: str
+        +rol: str
+        -hash_password: str
+    }
+    class Auditoria {
+        <<tabla SQLite>>
+        +creado_en: str
+        +accion: str
+        +cantidad: int
+    }
+
+    Kit "1" *-- "1..*" ElementoKit : contiene
+    Kit "0..*" --> "1" CategoriaKit : pertenece a
+    Hogar "1" ..> "1" Necesidades : se calcula
+    Necesidades "1" ..> "1..*" Recomendacion : genera
+    Recomendacion "0..*" --> "1" Kit : recomienda
+    ResumenCarrito "1" *-- "0..*" LineaCarrito
+    LineaCarrito "0..*" --> "1" Kit
+    Pedido "1" *-- "1..*" LineaPedido
+    LineaPedido "0..*" --> "1" Kit
+    Pedido "0..*" --> "1" Hogar : para
+    Pedido "1" ..> "1" DatosEnvio : guarda cifrados
+    Pedido "1" ..> "1" Totales : importes
+    UsuarioPanel "1" --> "0..*" Auditoria : realiza
+    Auditoria "0..*" --> "0..1" Kit : afecta a
