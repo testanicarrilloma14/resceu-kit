@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block contenido %}
+<section class="estrecho" aria-labelledby="titulo-error">
+  <p class="antetitulo">Error {{ codigo }}</p>
+  <h1 id="titulo-error">{{ titulo }}</h1>
+  <p>{{ mensaje }}</p>
+  <p><a class="boton boton--principal" href="{{ url_for('publico.inicio') }}">Volver al inicio</a></p>
+</section>
+{% endblock %}
