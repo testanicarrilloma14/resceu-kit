@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "macros.html" import campo_texto %}
+{% block titulo %}{% if errores %}Error: {% endif %}Datos de envío{% endblock %}
+{% block contenido %}
+<h1>Datos de envío</h1>
+<p class="entradilla">Pago simulado: es un proyecto formativo y no se cobrará nada.</p>
+
+{% if errores %}
+<div class="resumen-errores" role="alert" tabindex="-1" data-enfocar aria-labelledby="titulo-errores">
+  <h2 id="titulo-errores">Hay {{ errores|length }} {{ "dato" if errores|length == 1 else "datos" }} por corregir</h2>
+  <ul>
+    {% for campo, mensaje in errores.items() %}
+    <li><a href="#campo-{{ campo }}">{{ mensaje }}</a></li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+<div class="dos-columnas dos-columnas--carrito">
+  <form class="tarjeta" method="post" action="{{ url_for('compra.checkout') }}" novalidate>
+    <input type="hidden" name="csrf" value="{{ csrf_token }}">
+    {{ campo_texto("nombre", "Nombre y apellidos", errores, datos, autocompletar="name") }}
+    {{ campo_texto("email", "Correo electrónico", errores, datos, tipo="email", autocompletar="email",
+                   pista="Te enviaremos el seguimiento del pedido.") }}
+    {{ campo_texto("telefono", "Teléfono de contacto", errores, datos, tipo="tel", autocompletar="tel",
+                   pista="Para avisarte si el reparto se retrasa por la emergencia.", extra='inputmode="tel"') }}
+    {{ campo_texto("direccion", "Dirección de entrega", errores, datos, tipo="textarea", autocompletar="street-address",
+                   pista="Calle, número, piso, código postal y ciudad.") }}
+
+    <div class="campo campo--casilla">
+      <input id="campo-familia_numerosa" name="familia_numerosa" type="checkbox" value="si"
+             {% if datos.get("familia_numerosa") == "si" %}checked{% endif %} aria-describedby="pista-familia_numerosa">
+      <label for="campo-familia_numerosa">Tengo título de familia numerosa
+        <span class="pista" id="pista-familia_numerosa">15&nbsp;% de descuento. Te lo pediremos en la entrega.</span></label>
+    </div>
+
+    <div class="campo campo--casilla{% if errores.acepta_privacidad %} campo--error{% endif %}">
+      {% if errores.acepta_privacidad %}<p class="error-campo" id="error-acepta_privacidad"><span class="visualmente-oculto">Error:</span> {{ errores.acepta_privacidad }}</p>{% endif %}
+      <input id="campo-acepta_privacidad" name="acepta_privacidad" type="checkbox" value="si"
+             {% if datos.get("acepta_privacidad") == "si" %}checked{% endif %}
+             {% if errores.acepta_privacidad %}aria-invalid="true" aria-describedby="error-acepta_privacidad"{% endif %}>
+      <label for="campo-acepta_privacidad">Acepto que mis datos se usen solo para entregar este pedido. Se guardan cifrados y no se comparten.</label>
+    </div>
+
+    <button type="submit" class="boton boton--principal boton--ancho">Confirmar pedido</button>
+  </form>
+
+  <aside class="tarjeta resumen" aria-labelledby="titulo-resumen">
+    <h2 id="titulo-resumen">Tu pedido</h2>
+    <ul class="resumen__lineas">
+      {% for linea in resumen.lineas %}
+      <li><span>{{ linea.cantidad }} × {{ linea.kit.nombre }}</span><span>{{ linea.subtotal_centimos|euros }}</span></li>
+      {% endfor %}
+    </ul>
+    <dl>
+      {% if totales.descuento %}<div><dt>Descuento familia numerosa (15&nbsp;%)</dt><dd>−{{ totales.descuento|euros }}</dd></div>{% endif %}
+      <div class="resumen__total"><dt>Total</dt><dd>{{ totales.total|euros }}</dd></div>
+      <div><dt>Base imponible</dt><dd>{{ totales.base_imponible|euros }}</dd></div>
+      <div><dt>IVA incluido (21&nbsp;%)</dt><dd>{{ totales.iva|euros }}</dd></div>
+    </dl>
+    <p class="texto-suave">Si tienes título de familia numerosa, márcalo en el formulario: el descuento del 15&nbsp;% se aplica al confirmar.</p>
+    <a href="{{ url_for('compra.ver_carrito') }}">Modificar el carrito</a>
+  </aside>
+</div>
+{% endblock %}
