@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% from "macros.html" import estado_stock, icono %}
+{% block titulo %}Panel interno{% endblock %}
+{% block contenido %}
+<div class="cabecera-panel">
+  <div>
+    <h1>Panel interno</h1>
+    <p class="texto-suave">Has entrado como <strong>{{ nombre_rol }}</strong>.</p>
+  </div>
+  <form method="post" action="{{ url_for('admin.salir') }}">
+    <input type="hidden" name="csrf" value="{{ csrf_token }}">
+    <button type="submit" class="boton boton--secundario boton--compacto">Cerrar sesión ({{ admin }})</button>
+  </form>
+</div>
+
+<ul class="rejilla rejilla--3 indicadores" aria-label="Indicadores">
+  <li class="dato"><span class="dato__cifra">{{ total_pedidos }}</span><span>pedidos de ciudadanos</span></li>
+  <li class="dato"><span class="dato__cifra">{{ unidades_bloqueadas }}</span><span>unidades reservadas para emergencias</span></li>
+  <li class="dato{% if kits_criticos %} dato--aviso{% endif %}"><span class="dato__cifra">{{ kits_criticos|length }}</span><span>kits agotados o con 5 unidades o menos</span></li>
+</ul>
+
+{% if es_coordinador %}
+<section class="tarjeta panel-alerta{% if alerta_activa %} panel-alerta--activa{% endif %}" aria-labelledby="titulo-alerta-panel">
+  <h2 id="titulo-alerta-panel">{{ icono("alerta", "icono icono--pequeno") }}Alerta Roja: {{ "ACTIVA" if alerta_activa else "desactivada" }}</h2>
+  <p>Al activarla: los <strong>kits médicos dejan de venderse a particulares</strong> y se reservan para Protección Civil, cada hogar puede comprar como máximo {{ limite_alerta }} unidades de los demás kits y toda la web muestra el aviso.</p>
+  <form method="post" action="{{ url_for('admin.cambiar_alerta') }}" class="formulario-linea">
+    <input type="hidden" name="csrf" value="{{ csrf_token }}">
+    {% if alerta_activa %}
+    <input type="hidden" name="activar" value="0">
+    <button type="submit" class="boton boton--secundario">Desactivar Alerta Roja</button>
+    {% else %}
+    <input type="hidden" name="activar" value="1">
+    <div class="campo">
+      <label for="zona">Zona afectada</label>
+      <input id="zona" name="zona" type="text" maxlength="80" placeholder="Ej.: Comunitat Valenciana">
+    </div>
+    <button type="submit" class="boton boton--peligro">Activar Alerta Roja</button>
+    {% endif %}
+  </form>
+</section>
+{% else %}
+<p class="nota">La Alerta Roja y el bloqueo de stock solo los gestiona el Coordinador de Protección Civil.</p>
+{% endif %}
+
+<section aria-labelledby="titulo-inventario">
+  <h2 id="titulo-inventario">Inventario estratégico</h2>
+  {% if es_coordinador %}
+  <p class="texto-suave">Bloquear reserva unidades para Protección Civil. Liberar las devuelve a la venta. Enviar registra que han salido hacia la zona afectada.</p>
+  {% else %}
+  <p class="texto-suave">Reponer suma al stock las unidades recibidas del proveedor.</p>
+  {% endif %}
+  <div class="tabla-desplazable" tabindex="0" role="region" aria-labelledby="titulo-inventario">
+    <table class="tabla">
+      <thead>
+        <tr><th scope="col">Kit</th><th scope="col">Stock</th><th scope="col">Reservado</th><th scope="col">A la venta</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr>
+      </thead>
+      <tbody>
+        {% for kit in kits %}
+        <tr id="kit-{{ kit.id }}">
+          <th scope="row">{{ kit.nombre }}<br><span class="texto-suave">{{ kit.sku }}</span></th>
+          <td>{{ kit.stock }}</td>
+          <td>{{ kit.stock_bloqueado }}</td>
+          <td>{{ kit.disponible }}</td>
+          <td>{{ estado_stock(kit, alerta_activa) }}</td>
+          <td>
+            <form method="post" action="{{ url_for('admin.operar_stock', kit_id=kit.id, accion='bloquear' if es_coordinador else 'reponer') }}" class="acciones-stock">
+              <input type="hidden" name="csrf" value="{{ csrf_token }}">
+              <label for="cant-{{ kit.id }}" class="visualmente-oculto">Unidades de {{ kit.nombre }}</label>
+              <input id="cant-{{ kit.id }}" name="cantidad" type="number" inputmode="numeric" min="1" value="1" required>
+              {% if es_coordinador %}
+              <button type="submit" class="boton boton--peligro boton--compacto">Bloquear<span class="visualmente-oculto"> {{ kit.nombre }}</span></button>
+              <button type="submit" class="boton boton--secundario boton--compacto" formaction="{{ url_for('admin.operar_stock', kit_id=kit.id, accion='liberar') }}">Liberar<span class="visualmente-oculto"> {{ kit.nombre }}</span></button>
+              <button type="submit" class="boton boton--secundario boton--compacto" formaction="{{ url_for('admin.operar_stock', kit_id=kit.id, accion='despachar') }}">Enviar<span class="visualmente-oculto"> {{ kit.nombre }}</span></button>
+              {% else %}
+              <button type="submit" class="boton boton--principal boton--compacto">Reponer<span class="visualmente-oculto"> {{ kit.nombre }}</span></button>
+              {% endif %}
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="titulo-auditoria">
+  <h2 id="titulo-auditoria">Últimas acciones (auditoría)</h2>
+  {% if auditoria %}
+  <div class="tabla-desplazable" tabindex="0" role="region" aria-labelledby="titulo-auditoria">
+    <table class="tabla">
+      <thead><tr><th scope="col">Fecha</th><th scope="col">Usuario</th><th scope="col">Acción</th><th scope="col">Kit</th><th scope="col">Unidades</th></tr></thead>
+      <tbody>
+        {% for fila in auditoria %}
+        <tr><td>{{ fila.creado_en|fecha }}</td><td>{{ fila.usuario }}</td><td>{{ fila.accion|replace("_", " ")|capitalize }}{% if fila.detalle %}: {{ fila.detalle }}{% endif %}</td><td>{{ fila.kit_nombre or "—" }}</td><td>{{ fila.cantidad or "—" }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="texto-suave">Todavía no hay acciones registradas.</p>
+  {% endif %}
+</section>
+{% endblock %}
