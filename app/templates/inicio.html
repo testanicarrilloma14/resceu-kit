@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "macros.html" import icono %}
+{% block titulo %}Inicio{% endblock %}
+{% block contenido %}
+<section class="portada" aria-labelledby="titulo-portada">
+  <p class="antetitulo">Preparación civil · Directiva UE 72 horas</p>
+  <h1 id="titulo-portada">Prepara a tu hogar para 72&nbsp;horas sin luz, agua ni tiendas.</h1>
+  <p class="entradilla">La Unión Europea recomienda que cada familia pueda valerse por sí misma durante tres días. Te decimos exactamente qué necesitas y te lo enviamos.</p>
+
+  <div class="caminos">
+    <a class="camino camino--principal" href="{{ url_for('publico.calculadora_72h') }}">
+      <span class="camino__paso">Recomendado</span>
+      <span class="camino__titulo">Calcula tu kit en 30 segundos</span>
+      <span class="camino__texto">Dinos quién vive en casa y te preparamos el kit a medida.</span>
+    </a>
+    <a class="camino" href="{{ url_for('publico.catalogo') }}">
+      <span class="camino__paso">Ya sé lo que quiero</span>
+      <span class="camino__titulo">Ver el catálogo</span>
+      <span class="camino__texto">Cuatro tipos de kit certificados.</span>
+    </a>
+  </div>
+</section>
+
+<section class="datos-clave" aria-labelledby="titulo-datos">
+  <h2 id="titulo-datos">Lo básico para 72 horas</h2>
+  <ul class="rejilla rejilla--3">
+    <li class="dato"><span class="dato__cifra">3&nbsp;L</span><span>de agua por persona y día, para beber e higiene.</span></li>
+    <li class="dato"><span class="dato__cifra">2.000</span><span>kcal por adulto y día, en comida que no necesite frigorífico.</span></li>
+    <li class="dato"><span class="dato__cifra">112</span><span>es el teléfono de emergencias en toda la Unión Europea.</span></li>
+  </ul>
+</section>
+
+<section aria-labelledby="titulo-categorias">
+  <h2 id="titulo-categorias">Tipos de kit</h2>
+  <ul class="rejilla rejilla--4">
+    {% for categoria in categorias %}
+    <li>
+      <a class="tarjeta-categoria" href="{{ url_for('publico.catalogo', categoria=categoria.slug) }}">
+        {{ icono(categoria.slug, "icono icono--grande") }}
+        <span class="tarjeta-categoria__nombre">{{ categoria.nombre }}</span>
+        <span class="tarjeta-categoria__texto">{{ categoria.descripcion }}</span>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block titulo %}{% if error %}Error: {% endif %}Acceso Protección Civil{% endblock %}
+{% block contenido %}
+<section class="estrecho" aria-labelledby="titulo-login">
+  <h1 id="titulo-login">Acceso Protección Civil</h1>
+  <p class="entradilla">Área restringida al personal autorizado.</p>
+  {% if error %}
+  <div class="resumen-errores" role="alert" tabindex="-1" data-enfocar><p>{{ error }}</p></div>
+  {% endif %}
+  <form class="tarjeta" method="post">
+    <input type="hidden" name="csrf" value="{{ csrf_token }}">
+    <div class="campo">
+      <label for="usuario">Usuario</label>
+      <input id="usuario" name="usuario" type="text" autocomplete="username" required>
+    </div>
+    <div class="campo">
+      <label for="password">Contraseña</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+    </div>
+    <button type="submit" class="boton boton--principal boton--ancho">Entrar</button>
+  </form>
+</section>
+{% endblock %}
