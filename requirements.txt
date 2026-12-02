@@ -1,0 +1,8 @@
+# Dependencias de ejecución
+Flask>=3.0.0
+
+# Pruebas y calidad (guías de los días 5, 6 y 8)
+pytest>=8.0.0
+pytest-cov>=4.1.0
+flake8>=7.0.0
+black>=24.0.0
