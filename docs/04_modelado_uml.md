@@ -86,7 +86,7 @@ flowchart LR
 **Decisiones de diseño:**
 - Las clases son `dataclasses` de `app/models/` con atributos **tipados**. Las marcadas como «tabla SQLite» se guardan directamente en la base de datos.
 - **Visibilidad:** `+` público y `-` privado. Los datos cifrados y el hash de la contraseña se marcan privados: nunca se muestran tal cual.
-- **Multiplicidades:** un `Kit` *contiene* 1..* `ElementoKit` (composición ◆: si se borra el kit, se borran sus elementos). Un `Pedido` tiene 1..* `LineaPedido`. Cada `LineaPedido` apunta a exactamente 1 `Kit`.
+- **Multiplicidades:** un `Kit` *contiene* `1..*` `ElementoKit` (composición ◆: si se borra el kit, se borran sus elementos). Un `Pedido` tiene `1..*` `LineaPedido`. Cada `LineaPedido` apunta a exactamente `1` `Kit`.
 - **El precio va en céntimos (`int`)** en vez de `float`: con decimales, 0.1 + 0.2 no da 0.3 y una factura podría descuadrar un céntimo.
 - **`descontar_stock()` no es un método de `Kit`**, a diferencia del ejemplo de la guía. Restar el stock en memoria no protege contra dos compras a la vez. Por eso se resta en la base de datos con un único `UPDATE` dentro de una transacción (ver el diagrama de secuencia). `Kit` solo ofrece `tiene_stock()` para consultar.
 
