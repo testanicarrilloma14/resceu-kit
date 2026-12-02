@@ -1,0 +1,82 @@
+{% from "macros.html" import icono %}
+<!doctype html>
+<html lang="es"{% if alto_contraste %} data-tema="alto-contraste"{% endif %}>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Calcula y consigue el kit de emergencia de 72 horas para tu hogar.">
+  <meta name="color-scheme" content="light dark">
+  <title>{% block titulo %}rescEU-Kit{% endblock %} · rescEU-Kit</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/estilos.css') }}">
+  <link rel="icon" href="data:,">
+  {% block cabecera %}{% endblock %}
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</head>
+<body>
+  <a class="saltar" href="#contenido">Saltar al contenido principal</a>
+
+  <header class="cabecera">
+    <div class="contenedor cabecera__fila">
+      <a class="marca" href="{{ url_for('publico.inicio') }}">
+        {{ icono("escudo", "icono marca__icono") }}<span>rescEU<strong>-Kit</strong></span>
+      </a>
+      <nav class="navegacion" aria-label="Principal">
+        <ul>
+          {% set ruta = request.endpoint or "" %}
+          <li><a href="{{ url_for('publico.calculadora_72h') }}" {% if ruta == "publico.calculadora_72h" %}aria-current="page"{% endif %}>Calculadora</a></li>
+          <li><a href="{{ url_for('publico.catalogo') }}" {% if ruta == "publico.catalogo" %}aria-current="page"{% endif %}>Catálogo</a></li>
+          <li>
+            <a class="enlace-carrito" href="{{ url_for('compra.ver_carrito') }}" {% if ruta == "compra.ver_carrito" %}aria-current="page"{% endif %}>
+              {{ icono("carrito", "icono icono--pequeno") }}Carrito
+              <span class="insignia">{{ unidades_carrito }}<span class="visualmente-oculto"> kits</span></span>
+            </a>
+          </li>
+          {% if admin %}<li><a href="{{ url_for('admin.panel') }}" {% if ruta == "admin.panel" %}aria-current="page"{% endif %}>Panel interno</a></li>{% endif %}
+        </ul>
+      </nav>
+      <form class="conmutador" method="post" action="{{ url_for('publico.cambiar_contraste') }}">
+        <input type="hidden" name="csrf" value="{{ csrf_token }}">
+        <input type="hidden" name="volver" value="{{ request.full_path if request.method == 'GET' else '/' }}">
+        <button type="submit" class="boton boton--fantasma boton--compacto" aria-pressed="{{ 'true' if alto_contraste else 'false' }}">
+          {{ icono("contraste", "icono icono--pequeno") }}Alto contraste
+        </button>
+      </form>
+    </div>
+  </header>
+
+  {% if alerta_activa %}
+  <section class="banda-alerta" aria-labelledby="titulo-alerta">
+    <div class="contenedor banda-alerta__fila">
+      {{ icono("alerta") }}
+      <div>
+        <h2 id="titulo-alerta">Alerta Roja declarada{% if alerta_zona %}: {{ alerta_zona }}{% endif %}</h2>
+        <p>Los kits médicos están reservados para Protección Civil. Del resto, máximo {{ limite_alerta }} unidades de cada kit por hogar. Ante un peligro inmediato, llama al <a href="tel:112">112</a>.</p>
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  <main id="contenido" tabindex="-1">
+    <div class="contenedor">
+      {% with mensajes = get_flashed_messages(with_categories=true) %}
+      <div class="mensajes" role="status" aria-live="polite">
+        {% for categoria, mensaje in mensajes %}
+        <p class="mensaje mensaje--{{ categoria }}">{{ icono("ok" if categoria == "exito" else "alerta", "icono icono--pequeno") }}<span>{{ mensaje }}</span></p>
+        {% endfor %}
+      </div>
+      {% endwith %}
+      {% block contenido %}{% endblock %}
+    </div>
+  </main>
+
+  <footer class="pie">
+    <div class="contenedor pie__fila">
+      <p><strong>Emergencias: <a href="tel:112">112</a></strong> · Sigue siempre las indicaciones de las autoridades.</p>
+      <ul>
+        <li><a href="{{ url_for('publico.accesibilidad') }}">Accesibilidad</a></li>
+        <li><a href="{{ url_for('admin.panel') }}">Acceso personal autorizado</a></li>
+      </ul>
+    </div>
+  </footer>
+</body>
+</html>

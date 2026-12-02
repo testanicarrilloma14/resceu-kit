@@ -1,0 +1,79 @@
+{# Componentes reutilizables. Los iconos llevan aria-hidden: son decorativos,
+   el significado siempre va también en texto. #}
+
+{% macro icono(nombre, clase="icono") -%}
+<svg class="{{ clase }}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+  {%- if nombre == "familiar" -%}
+  <path d="M12 2.5c3.2 4.3 6 7.7 6 11a6 6 0 0 1-12 0c0-3.3 2.8-6.7 6-11z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+  {%- elif nombre == "medico" -%}
+  <rect x="3" y="3" width="18" height="18" rx="4" fill="none" stroke="currentColor" stroke-width="2"/>
+  <path d="M12 7.5v9M7.5 12h9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+  {%- elif nombre == "blackout" -%}
+  <path d="M13 2 5 13.5h6L10 22l8-11.5h-6L13 2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+  {%- elif nombre == "go-bag" -%}
+  <path d="M8 6V4.5A1.5 1.5 0 0 1 9.5 3h5A1.5 1.5 0 0 1 16 4.5V6" fill="none" stroke="currentColor" stroke-width="2"/>
+  <rect x="4.5" y="6" width="15" height="15" rx="4" fill="none" stroke="currentColor" stroke-width="2"/>
+  <path d="M8.5 13h7v4h-7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+  {%- elif nombre == "escudo" -%}
+  <path d="M12 2 4 5v6.5c0 4.7 3.3 8.6 8 10.5 4.7-1.9 8-5.8 8-10.5V5l-8-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M12 7.5v8M8 11.5h8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+  {%- elif nombre == "carrito" -%}
+  <path d="M3 4h2.5l2.2 10.5h10.6L20.5 7H7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="9.5" cy="19" r="1.6" fill="currentColor"/><circle cx="17" cy="19" r="1.6" fill="currentColor"/>
+  {%- elif nombre == "alerta" -%}
+  <path d="M12 3 2 20.5h20L12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M12 10v4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17.3" r="1.2" fill="currentColor"/>
+  {%- elif nombre == "ok" -%}
+  <circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/>
+  <path d="m7.5 12.3 3 3 6-6.3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  {%- elif nombre == "contraste" -%}
+  <circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/>
+  <path d="M12 2.5a9.5 9.5 0 0 1 0 19z" fill="currentColor"/>
+  {%- endif -%}
+</svg>
+{%- endmacro %}
+
+{# Estado del stock: icono + texto, nunca solo color (WCAG 1.4.1). #}
+{% macro estado_stock(kit, alerta=false) -%}
+{%- set estado = kit.estado_stock(alerta) -%}
+{%- set textos = {
+  "disponible": ("ok", "Disponible: " ~ kit.disponible ~ " unidades"),
+  "ultimas": ("alerta", "Última unidad" if kit.disponible == 1 else "Últimas " ~ kit.disponible ~ " unidades"),
+  "agotado": ("alerta", "Agotado"),
+  "reservado": ("escudo", "Reservado para Protección Civil"),
+  "alerta": ("escudo", "Reservado por Alerta Roja"),
+} -%}
+{%- set icono_nombre, texto = textos[estado] -%}
+<p class="estado estado--{{ estado }}">{{ icono(icono_nombre, "icono icono--pequeno") }}<span>{{ texto }}</span></p>
+{%- endmacro %}
+
+{# Campo numérico con pasos -/+ (los botones los añade app.js si hay JavaScript). #}
+{% macro campo_contador(nombre, etiqueta, pista, valor=0, minimo=0, maximo=20) -%}
+<div class="contador">
+  <label for="campo-{{ nombre }}">{{ etiqueta }}</label>
+  <p class="pista" id="pista-{{ nombre }}">{{ pista }}</p>
+  <input id="campo-{{ nombre }}" name="{{ nombre }}" type="number" inputmode="numeric"
+         min="{{ minimo }}" max="{{ maximo }}" step="1" value="{{ valor }}"
+         aria-describedby="pista-{{ nombre }}" data-contador required>
+</div>
+{%- endmacro %}
+
+{# Campo de texto con error accesible (WCAG 3.3.1 y 3.3.3). #}
+{% macro campo_texto(nombre, etiqueta, errores, datos, tipo="text", autocompletar="", pista="", extra="") -%}
+{%- set error = errores.get(nombre) -%}
+<div class="campo{% if error %} campo--error{% endif %}">
+  <label for="campo-{{ nombre }}">{{ etiqueta }}</label>
+  {% if pista %}<p class="pista" id="pista-{{ nombre }}">{{ pista }}</p>{% endif %}
+  {% if error %}<p class="error-campo" id="error-{{ nombre }}"><span class="visualmente-oculto">Error:</span> {{ error }}</p>{% endif %}
+  {% if tipo == "textarea" %}
+  <textarea id="campo-{{ nombre }}" name="{{ nombre }}" rows="3" autocomplete="{{ autocompletar }}"
+    {% if error %}aria-invalid="true"{% endif %}
+    aria-describedby="{% if pista %}pista-{{ nombre }}{% endif %}{% if error %} error-{{ nombre }}{% endif %}" required>{{ datos.get(nombre, "") }}</textarea>
+  {% else %}
+  <input id="campo-{{ nombre }}" name="{{ nombre }}" type="{{ tipo }}" autocomplete="{{ autocompletar }}"
+    value="{{ datos.get(nombre, '') }}" {{ extra|safe }}
+    {% if error %}aria-invalid="true"{% endif %}
+    aria-describedby="{% if pista %}pista-{{ nombre }}{% endif %}{% if error %} error-{{ nombre }}{% endif %}" required>
+  {% endif %}
+</div>
+{%- endmacro %}

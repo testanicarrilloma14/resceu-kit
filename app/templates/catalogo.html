@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "macros.html" import estado_stock, icono %}
+{% block titulo %}Catálogo{% endblock %}
+{% block contenido %}
+<h1>Catálogo de kits certificados</h1>
+<p class="entradilla">¿No sabes cuál elegir? Usa la <a href="{{ url_for('publico.calculadora_72h') }}">calculadora</a> y te lo decimos.</p>
+
+<nav class="filtros" aria-label="Filtrar por tipo de kit">
+  <ul>
+    <li><a href="{{ url_for('publico.catalogo') }}" {% if not activa %}aria-current="page"{% endif %}>Todos</a></li>
+    {% for categoria in categorias %}
+    <li><a href="{{ url_for('publico.catalogo', categoria=categoria.slug) }}" {% if activa == categoria.slug %}aria-current="page"{% endif %}>{{ icono(categoria.slug, "icono icono--pequeno") }}{{ categoria.nombre }}</a></li>
+    {% endfor %}
+  </ul>
+</nav>
+
+<p class="texto-suave" aria-live="polite">{{ kits|length }} kits</p>
+
+<ul class="rejilla rejilla--productos">
+  {% for kit in kits %}
+  <li class="producto" id="kit-{{ kit.id }}">
+    <p class="producto__categoria">{{ icono(kit.categoria_slug, "icono icono--pequeno") }}{{ kit.categoria_nombre }}</p>
+    <h2 class="producto__nombre">{{ kit.nombre }}</h2>
+    <p>{{ kit.descripcion }}</p>
+    <p class="producto__precio">{{ kit.precio_centimos|euros }}</p>
+    {{ estado_stock(kit, alerta_activa) }}
+    <details>
+      <summary>Qué incluye</summary>
+      <ul>{% for e in kit.elementos %}<li>{{ e.cantidad }} × {{ e.nombre_articulo }}{% if e.es_critico %} <span class="etiqueta">esencial</span>{% endif %}</li>{% endfor %}</ul>
+      <p class="texto-suave">Peso: {{ kit.peso_kg|string|replace(".", ",") }} kg · Vida útil: {{ kit.vida_util_meses // 12 }} años</p>
+    </details>
+    {% if alerta_activa and kit.es_prioritario %}
+    <p class="producto__no-disponible">Venta a particulares suspendida durante la Alerta Roja. Si es una urgencia médica, llama al <a href="tel:112">112</a>.</p>
+    {% elif kit.disponible %}
+    <form class="producto__compra" method="post" action="{{ url_for('compra.anadir') }}">
+      <input type="hidden" name="csrf" value="{{ csrf_token }}">
+      <input type="hidden" name="kit_id" value="{{ kit.id }}">
+      <input type="hidden" name="volver" value="{{ request.full_path }}#kit-{{ kit.id }}">
+      <label for="cantidad-{{ kit.id }}">Cantidad</label>
+      {% set maximo = [kit.disponible, limite_alerta]|min if alerta_activa else kit.disponible %}
+      <input id="cantidad-{{ kit.id }}" name="cantidad" type="number" inputmode="numeric" min="1" max="{{ maximo }}" value="1" required>
+      <button type="submit" class="boton boton--principal">Añadir<span class="visualmente-oculto"> {{ kit.nombre }}</span></button>
+    </form>
+    {% else %}
+    <p class="producto__no-disponible">No disponible ahora mismo</p>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% endblock %}

@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% from "macros.html" import campo_contador, icono %}
+{% block cabecera %}<script src="{{ url_for('static', filename='js/calculadora.js') }}" defer></script>{% endblock %}
+{% block titulo %}{% if necesidades %}Resultado de la calculadora{% else %}Calculadora 72 horas{% endif %}{% endblock %}
+{% block contenido %}
+<div class="dos-columnas">
+  <section aria-labelledby="titulo-calc">
+    <h1 id="titulo-calc">¿Qué necesita tu hogar para 72&nbsp;horas?</h1>
+    <p class="entradilla">Indica cuántas personas viven en casa. El cálculo es inmediato y no guardamos nada hasta que compres.</p>
+
+    {% if error %}
+    <div class="resumen-errores" role="alert" tabindex="-1" data-enfocar>
+      <h2>Revisa los datos</h2>
+      <p>{{ error }}</p>
+    </div>
+    {% endif %}
+
+    <form class="tarjeta formulario-calculadora" method="get" action="{{ url_for('publico.calculadora_72h') }}">
+      <fieldset>
+        <legend>¿Quién vive en tu casa?</legend>
+        {{ campo_contador("adultos", "Adultos", "De 13 a 64 años.", valores.get("adultos", 2)) }}
+        {{ campo_contador("ninos", "Niños", "De 3 a 12 años.", valores.get("ninos", 0)) }}
+        {{ campo_contador("ancianos", "Personas mayores", "65 años o más.", valores.get("ancianos", 0)) }}
+        {{ campo_contador("bebes", "Bebés", "Menores de 3 años.", valores.get("bebes", 0)) }}
+        {{ campo_contador("mascotas", "Mascotas", "Perros y gatos: suman agua.", valores.get("mascotas", 0)) }}
+      </fieldset>
+      <fieldset class="campo-dias">
+        <legend>¿Cuántos días quieres ser autosuficiente?</legend>
+        {{ campo_contador("dias", "Días de autonomía", "La UE recomienda un mínimo de 3 días (72 horas).", valores.get("dias", dias_defecto), dias_minimo, dias_maximo) }}
+      </fieldset>
+      <div class="vista-previa solo-con-js" data-vista-previa aria-live="polite">
+        <p>Cálculo instantáneo: <strong data-previa-agua>—</strong> de agua y <strong data-previa-kcal>—</strong>.</p>
+      </div>
+      <button type="submit" class="boton boton--principal boton--ancho">Calcular mis necesidades</button>
+    </form>
+  </section>
+
+  <section class="resultado" aria-labelledby="titulo-resultado" aria-live="polite">
+    {% if necesidades %}
+    <h2 id="titulo-resultado" tabindex="-1" data-enfocar>Tu hogar necesita, para {{ necesidades.dias }} días:</h2>
+    <ul class="cifras">
+      <li class="cifra">
+        {{ icono("familiar", "icono icono--grande") }}
+        <span class="cifra__valor">{{ necesidades.litros_agua }}&nbsp;litros</span>
+        <span class="cifra__texto">de agua potable</span>
+      </li>
+      <li class="cifra">
+        {{ icono("go-bag", "icono icono--grande") }}
+        <span class="cifra__valor">{{ necesidades.raciones }}&nbsp;raciones</span>
+        <span class="cifra__texto">{{ "{:,}".format(necesidades.kcal_totales).replace(",", ".") }} kcal en total</span>
+      </li>
+    </ul>
+
+    <h3>Tu kit recomendado</h3>
+    {% set total = namespace(valor=0) %}
+    <ul class="lista-recomendada">
+      {% for r in recomendaciones %}
+      {% set kit = kits[r.sku] %}
+      {% set total.valor = total.valor + kit.precio_centimos * r.cantidad %}
+      <li>
+        <span class="lista-recomendada__cantidad">{{ r.cantidad }}&times;</span>
+        <span><strong>{{ kit.nombre }}</strong><br><span class="texto-suave">{{ r.motivo }}</span>
+          {% if kit.disponible < r.cantidad %}<br><span class="texto-aviso">Solo quedan {{ kit.disponible }} unidades.</span>{% endif %}
+        </span>
+        <span class="lista-recomendada__precio">{{ (kit.precio_centimos * r.cantidad)|euros }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    <p class="total">Total aproximado: <strong>{{ total.valor|euros }}</strong></p>
+
+    <form method="post" action="{{ url_for('compra.anadir_recomendado') }}">
+      <input type="hidden" name="csrf" value="{{ csrf_token }}">
+      {% for grupo in ("adultos", "ninos", "ancianos", "bebes", "mascotas") %}
+      <input type="hidden" name="{{ grupo }}" value="{{ hogar[grupo] }}">
+      {% endfor %}
+      <input type="hidden" name="dias" value="{{ necesidades.dias }}">
+      <button type="submit" class="boton boton--principal boton--ancho">{{ icono("carrito", "icono icono--pequeno") }}Añadir todo el kit al carrito</button>
+    </form>
+    {% if hogar.bebes %}<p class="nota">Con bebés, añade pañales, leche de fórmula y biberones para 3 días.</p>{% endif %}
+    {% if hogar.ancianos %}<p class="nota">Reserva la medicación habitual de cada persona mayor para al menos 7 días.</p>{% endif %}
+    <button type="button" class="boton boton--secundario solo-con-js" data-imprimir>Imprimir esta lista</button>
+
+    <details class="explicacion">
+      <summary>¿Cómo lo calculamos?</summary>
+      <ul>
+        <li>Agua: 3 litros por persona y día (y 1 litro por mascota).</li>
+        <li>Comida: 2.000 kcal por persona y día, como indica Protección Civil.</li>
+        <li>Raciones de 500 kcal, redondeando siempre hacia arriba.</li>
+        <li>Un botiquín por cada 4 personas.</li>
+      </ul>
+    </details>
+    {% else %}
+    <h2 id="titulo-resultado">Tu resultado aparecerá aquí</h2>
+    <p class="texto-suave">Verás los litros de agua, las raciones de comida y el kit exacto que cubre a tu familia, listo para añadir al carrito con un solo clic.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
