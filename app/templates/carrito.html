@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "macros.html" import icono %}
+{% block titulo %}Carrito{% endblock %}
+{% block contenido %}
+<h1>Tu carrito</h1>
+{% if resumen.vacio %}
+<div class="tarjeta vacio">
+  <p>Todavía no has añadido ningún kit.</p>
+  <p><a class="boton boton--principal" href="{{ url_for('publico.calculadora_72h') }}">Calcular mi kit</a>
+     <a class="boton boton--secundario" href="{{ url_for('publico.catalogo') }}">Ver catálogo</a></p>
+</div>
+{% else %}
+<div class="dos-columnas dos-columnas--carrito">
+  <section aria-labelledby="titulo-lineas">
+    <h2 id="titulo-lineas" class="visualmente-oculto">Productos</h2>
+    <ul class="lineas">
+      {% for linea in resumen.lineas %}
+      <li class="linea">
+        <div class="linea__info">
+          <h3>{{ linea.kit.nombre }}</h3>
+          <p class="texto-suave">{{ linea.kit.precio_centimos|euros }} / unidad</p>
+          {% if linea.supera_disponible %}
+          <p class="texto-aviso">{{ icono("alerta", "icono icono--pequeno") }}Solo quedan {{ linea.kit.disponible }} unidades. Ajusta la cantidad.</p>
+          {% endif %}
+        </div>
+        <form class="linea__cantidad" method="post" action="{{ url_for('compra.actualizar') }}">
+          <input type="hidden" name="csrf" value="{{ csrf_token }}">
+          <input type="hidden" name="kit_id" value="{{ linea.kit.id }}">
+          <label for="cantidad-{{ linea.kit.id }}">Cantidad<span class="visualmente-oculto"> de {{ linea.kit.nombre }}</span></label>
+          <input id="cantidad-{{ linea.kit.id }}" name="cantidad" type="number" inputmode="numeric" min="0" max="50" value="{{ linea.cantidad }}" required>
+          <button type="submit" class="boton boton--secundario boton--compacto">Actualizar<span class="visualmente-oculto"> {{ linea.kit.nombre }}</span></button>
+        </form>
+        <p class="linea__subtotal">{{ linea.subtotal_centimos|euros }}</p>
+        <form method="post" action="{{ url_for('compra.eliminar') }}">
+          <input type="hidden" name="csrf" value="{{ csrf_token }}">
+          <input type="hidden" name="kit_id" value="{{ linea.kit.id }}">
+          <button type="submit" class="boton boton--enlace">Eliminar<span class="visualmente-oculto"> {{ linea.kit.nombre }}</span></button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <aside class="tarjeta resumen" aria-labelledby="titulo-resumen">
+    <h2 id="titulo-resumen">Resumen</h2>
+    <dl>
+      <div><dt>Kits</dt><dd>{{ resumen.unidades }}</dd></div>
+      <div><dt>Peso aproximado</dt><dd>{{ resumen.peso_kg|string|replace(".", ",") }} kg</dd></div>
+      <div class="resumen__total"><dt>Total</dt><dd>{{ resumen.total_centimos|euros }}</dd></div>
+    </dl>
+    <a class="boton boton--principal boton--ancho" href="{{ url_for('compra.checkout') }}">Continuar con el pedido</a>
+    <a class="boton boton--secundario boton--ancho" href="{{ url_for('publico.catalogo') }}">Seguir comprando</a>
+  </aside>
+</div>
+{% endif %}
+{% endblock %}

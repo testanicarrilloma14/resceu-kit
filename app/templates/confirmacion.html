@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "macros.html" import icono %}
+{% block titulo %}Pedido confirmado{% endblock %}
+{% block cabecera %}
+{# Descarga automática de la guía (RF-05), avisada en pantalla y con botón de respaldo. #}
+<meta http-equiv="refresh" content="2;url={{ url_for('compra.guia_pdf', codigo=pedido.codigo) }}">
+{% endblock %}
+{% block contenido %}
+<section class="tarjeta confirmado" aria-labelledby="titulo-confirmado">
+  {{ icono("ok", "icono icono--grande") }}
+  <h1 id="titulo-confirmado">Pedido confirmado</h1>
+  <p>Número de pedido: <strong class="codigo">{{ pedido.codigo }}</strong></p>
+  <p>Tu <strong>Guía de resiliencia familiar</strong> en PDF se descargará automáticamente en unos segundos.</p>
+  <p><a class="boton boton--principal" href="{{ url_for('compra.guia_pdf', codigo=pedido.codigo) }}" download>Descargar la guía (PDF)</a></p>
+</section>
+
+<section aria-labelledby="titulo-detalle">
+  <h2 id="titulo-detalle">Resumen</h2>
+  <ul class="resumen__lineas tarjeta">
+    {% for linea in lineas %}
+    <li><span>{{ linea.cantidad }} × {{ linea.nombre }}</span><span>{{ (linea.cantidad * linea.precio_unitario_centimos)|euros }}</span></li>
+    {% endfor %}
+    {% if totales.descuento %}<li><span>Descuento familia numerosa (15&nbsp;%)</span><span>−{{ totales.descuento|euros }}</span></li>{% endif %}
+    <li class="resumen__total"><span>Total pagado</span><span>{{ totales.total|euros }}</span></li>
+    <li><span>IVA incluido (21&nbsp;%)</span><span>{{ totales.iva|euros }}</span></li>
+    <li><span>Referencia del pago simulado</span><span class="codigo">{{ pedido.referencia_pago }}</span></li>
+  </ul>
+</section>
+
+<section aria-labelledby="titulo-siguiente">
+  <h2 id="titulo-siguiente">Y ahora</h2>
+  <ol class="pasos">
+    <li>Guarda la guía en el móvil <strong>y</strong> imprímela: sin luz no podrás abrirla.</li>
+    <li>Rellena los teléfonos de contacto y el punto de encuentro de la última página.</li>
+    <li>Cuando llegue el pedido, guárdalo en un lugar fresco que toda la familia conozca.</li>
+  </ol>
+</section>
+{% endblock %}

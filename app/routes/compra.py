@@ -1,0 +1,199 @@
+"""Carrito, checkout y confirmación con guía PDF (RF-03, RF-05)."""
+import sqlite3
+
+from flask import (
+    Blueprint, abort, current_app, flash, redirect, render_template, request,
+    session, url_for,
+)
+
+from app.database import obtener_conexion
+from app.exceptions import DatosContactoInvalidosError
+from app.models import DatosEnvio, Hogar, Kit
+from app.repositories import kit_repository, pedido_repository
+from app.services import calculadora, carrito_service, guia_service, pedido_service
+from app.services import precios
+from app.services import proteccion_civil_service
+from flask.typing import ResponseReturnValue
+
+bp = Blueprint("compra", __name__)
+
+
+def _carrito() -> dict[int, int]:
+    return carrito_service.desde_sesion(session.get("carrito"))
+
+
+def _guardar(carrito: dict[int, int]) -> None:
+    session["carrito"] = carrito_service.a_sesion(carrito)
+
+
+def _kit_del_formulario() -> Kit:
+    try:
+        kit_id = int(request.form.get("kit_id", ""))
+    except ValueError:
+        abort(400)
+    return kit_repository.obtener_kit(obtener_conexion(), kit_id)
+
+
+def _hogar_de_sesion() -> Hogar:
+    return Hogar(**session.get("hogar", {}))
+
+
+def _alerta() -> bool:
+    return proteccion_civil_service.alerta_activa(obtener_conexion())
+
+
+def _destino_seguro(destino: str | None) -> str:
+    """Evita redirecciones a webs externas (solo rutas internas como /catalogo)."""
+    if destino and destino.startswith("/") and not destino.startswith("//"):
+        return destino
+    return url_for("compra.ver_carrito")
+
+
+@bp.get("/carrito")
+def ver_carrito() -> ResponseReturnValue:
+    """Muestra el carrito con avisos si algo ya no tiene stock."""
+    carrito = _carrito()
+    kits = kit_repository.obtener_kits_por_id(obtener_conexion(), list(carrito))
+    resumen = carrito_service.resumir(carrito, kits)
+    return render_template("carrito.html", resumen=resumen)
+
+
+@bp.post("/carrito/anadir")
+def anadir() -> ResponseReturnValue:
+    """Añade un kit desde el catálogo."""
+    kit = _kit_del_formulario()
+    _guardar(carrito_service.anadir(
+        _carrito(), kit, request.form.get("cantidad", "1"), _alerta()
+    ))
+    flash(f"Añadido al carrito: {kit.nombre}.", "exito")
+    return redirect(_destino_seguro(request.form.get("volver")))
+
+
+@bp.post("/carrito/recomendado")
+def anadir_recomendado() -> ResponseReturnValue:
+    """"Un solo clic": mete en el carrito todo lo que recomendó la calculadora."""
+    hogar, dias = calculadora.leer_formulario(request.form)
+    recomendaciones = calculadora.recomendar_kits(
+        hogar, calculadora.calcular_necesidades(hogar, dias)
+    )
+    kits = kit_repository.obtener_kits_por_sku(
+        obtener_conexion(), [r.sku for r in recomendaciones]
+    )
+    carrito, avisos = carrito_service.anadir_recomendacion(
+        _carrito(), recomendaciones, kits, _alerta()
+    )
+    _guardar(carrito)
+    session["hogar"] = hogar.como_dict()
+    session["dias"] = dias
+    flash("Hemos añadido tu kit recomendado al carrito.", "exito")
+    for aviso in avisos:
+        flash(aviso, "aviso")
+    return redirect(url_for("compra.ver_carrito"))
+
+
+@bp.post("/carrito/actualizar")
+def actualizar() -> ResponseReturnValue:
+    """Cambia la cantidad de una línea (0 la elimina)."""
+    kit = _kit_del_formulario()
+    _guardar(carrito_service.actualizar(
+        _carrito(), kit, request.form.get("cantidad", ""), _alerta()
+    ))
+    flash(f"Cantidad actualizada: {kit.nombre}.", "exito")
+    return redirect(url_for("compra.ver_carrito"))
+
+
+@bp.post("/carrito/eliminar")
+def eliminar() -> ResponseReturnValue:
+    """Quita una línea del carrito."""
+    kit = _kit_del_formulario()
+    _guardar(carrito_service.eliminar(_carrito(), kit.id))
+    flash(f"Eliminado del carrito: {kit.nombre}.", "exito")
+    return redirect(url_for("compra.ver_carrito"))
+
+
+@bp.route("/checkout", methods=["GET", "POST"])
+def checkout() -> ResponseReturnValue:
+    """Formulario de envío y confirmación del pedido."""
+    conexion = obtener_conexion()
+    carrito = _carrito()
+    kits = kit_repository.obtener_kits_por_id(conexion, list(carrito))
+    resumen = carrito_service.resumir(carrito, kits)
+    if resumen.vacio:
+        flash("Tu carrito está vacío. Añade al menos un kit.", "aviso")
+        return redirect(url_for("publico.catalogo"))
+
+    errores, datos = {}, request.form
+    if request.method == "POST":
+        envio = DatosEnvio(
+            nombre=datos.get("nombre", ""), email=datos.get("email", ""),
+            telefono=datos.get("telefono", ""), direccion=datos.get("direccion", ""),
+            acepta_privacidad=datos.get("acepta_privacidad") == "si",
+            familia_numerosa=datos.get("familia_numerosa") == "si",
+        )
+        try:
+            codigo = pedido_service.confirmar_pedido(
+                conexion, carrito, envio, _hogar_de_sesion(),
+                current_app.extensions["cifrador"],
+                dias=session.get("dias", calculadora.DIAS_POR_DEFECTO),
+                alerta_activa=_alerta(),
+                limite_alerta=current_app.config["LIMITE_ALERTA"],
+            )
+        except DatosContactoInvalidosError as error:
+            errores = error.errores
+        else:
+            session.pop("carrito", None)
+            session["pedidos"] = [*session.get("pedidos", []), codigo][-10:]
+            return redirect(url_for("compra.confirmacion", codigo=codigo))
+    totales = precios.calcular_totales(
+        resumen.total_centimos, datos.get("familia_numerosa") == "si"
+    )
+    return render_template(
+        "checkout.html", resumen=resumen, errores=errores, datos=datos, totales=totales
+    ), (422 if errores else 200)
+
+
+def _pedido_propio(codigo: str) -> sqlite3.Row:
+    """Solo quien hizo el pedido (en esta sesión) puede verlo."""
+    if codigo not in session.get("pedidos", []):
+        abort(404)
+    pedido = pedido_repository.obtener_pedido(obtener_conexion(), codigo)
+    if pedido is None:
+        abort(404)
+    return pedido
+
+
+@bp.get("/pedido/<codigo>")
+def confirmacion(codigo: str) -> ResponseReturnValue:
+    """Resumen del pedido; la guía PDF se descarga automáticamente.
+
+    Args:
+        codigo: Código público del pedido (por ejemplo RK-8F3A2C1D).
+    """
+    pedido = _pedido_propio(codigo)
+    lineas = pedido_repository.obtener_lineas(obtener_conexion(), pedido["id"])
+    totales = precios.calcular_totales(
+        pedido["subtotal_centimos"], pedido["descuento_centimos"] > 0
+    )
+    return render_template(
+        "confirmacion.html", pedido=pedido, lineas=lineas, totales=totales
+    )
+
+
+@bp.get("/pedido/<codigo>/guia.pdf")
+def guia_pdf(codigo: str) -> ResponseReturnValue:
+    """Genera y descarga la Ficha de Resiliencia familiar (RF-05).
+
+    Args:
+        codigo: Código público del pedido (por ejemplo RK-8F3A2C1D).
+    """
+    pedido = _pedido_propio(codigo)
+    lineas = pedido_repository.obtener_lineas(obtener_conexion(), pedido["id"])
+    grupos = ("adultos", "ninos", "ancianos", "bebes", "mascotas")
+    hogar = Hogar(**{grupo: pedido[grupo] for grupo in grupos})
+    contenido = guia_service.construir_guia(
+        pedido, lineas, hogar, pedido["dias_autonomia"]
+    )
+    return contenido, 200, {
+        "Content-Type": "application/pdf",
+        "Content-Disposition": f'attachment; filename="guia-resiliencia-{codigo}.pdf"',
+    }
