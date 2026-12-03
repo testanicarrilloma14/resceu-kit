@@ -13,6 +13,7 @@ flowchart LR
         UC7(["Procesar pago simulado"])
         UC8(["Cifrar datos personales"])
         UC2(["Añadir kit recomendado<br/>con un clic"])
+        UC17(["Indicar necesidades<br/>especiales (HU-09)"])
         UC9(["Descargar Ficha de<br/>Resiliencia PDF"])
     end
 
@@ -35,6 +36,7 @@ flowchart LR
     CIU --- UC4
     CIU --- UC5
     UC2 -. "«extend»" .-> UC1
+    UC17 -. "«extend»" .-> UC1
     UC5 -. "«include»" .-> UC6
     UC5 -. "«include»" .-> UC7
     UC5 -. "«include»" .-> UC8

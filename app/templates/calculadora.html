@@ -28,6 +28,28 @@
         <legend>¿Cuántos días quieres ser autosuficiente?</legend>
         {{ campo_contador("dias", "Días de autonomía", "La UE recomienda un mínimo de 3 días (72 horas).", valores.get("dias", dias_defecto), dias_minimo, dias_maximo) }}
       </fieldset>
+      {% set hay_especiales = valores.get("personas_higiene_menstrual", "0") not in ("", "0") or valores.get("embarazo_lactancia") or valores.get("medicacion_cronica") or valores.get("equipo_medico_electrico") or valores.get("movilidad_reducida") or valores.get("dieta_especial") or valores.get("discapacidad_sensorial") %}
+      <details class="especiales" {% if hay_especiales %}open{% endif %}>
+        <summary>¿Alguien en casa necesita algo especial?&nbsp;<span class="texto-suave">(opcional)</span></summary>
+        <p class="aviso-privacidad">{{ icono("escudo", "icono icono--pequeno") }}<span>Estos datos solo se usan para calcular tu kit y tu guía. <strong>No se guardan</strong> en nuestra base de datos.</span></p>
+        {{ campo_contador("personas_higiene_menstrual", "Personas que usan productos de higiene menstrual", "Añadimos un kit de higiene íntima por persona.", valores.get("personas_higiene_menstrual", 0)) }}
+        <fieldset class="casillas">
+          <legend class="visualmente-oculto">Otras necesidades</legend>
+          {% for clave, etiqueta, pista in (
+            ("equipo_medico_electrico", "Equipo médico que funciona con electricidad", "Oxígeno, aspirador de secreciones, CPAP, silla eléctrica…"),
+            ("medicacion_cronica", "Medicación diaria", "Tratamientos que no se pueden interrumpir."),
+            ("movilidad_reducida", "Movilidad reducida", "Silla de ruedas, andador o personas encamadas."),
+            ("embarazo_lactancia", "Embarazo o lactancia", ""),
+            ("dieta_especial", "Dieta especial", "Celiaquía, diabetes o alergias alimentarias."),
+            ("discapacidad_sensorial", "Discapacidad visual o auditiva", ""),
+          ) %}
+          <div class="campo campo--casilla">
+            <input id="campo-{{ clave }}" name="{{ clave }}" type="checkbox" value="si" {% if valores.get(clave) %}checked{% endif %}{% if pista %} aria-describedby="pista-{{ clave }}"{% endif %}>
+            <label for="campo-{{ clave }}">{{ etiqueta }}{% if pista %}<span class="pista" id="pista-{{ clave }}">{{ pista }}</span>{% endif %}</label>
+          </div>
+          {% endfor %}
+        </fieldset>
+      </details>
       <div class="vista-previa solo-con-js" data-vista-previa aria-live="polite">
         <p>Cálculo instantáneo: <strong data-previa-agua>—</strong> de agua y <strong data-previa-kcal>—</strong>.</p>
       </div>
@@ -74,10 +96,19 @@
       <input type="hidden" name="{{ grupo }}" value="{{ hogar[grupo] }}">
       {% endfor %}
       <input type="hidden" name="dias" value="{{ necesidades.dias }}">
+      <input type="hidden" name="personas_higiene_menstrual" value="{{ especiales.personas_higiene_menstrual }}">
+      {% for clave, valor in especiales.como_dict().items() if valor is sameas true %}
+      <input type="hidden" name="{{ clave }}" value="si">
+      {% endfor %}
       <button type="submit" class="boton boton--principal boton--ancho">{{ icono("carrito", "icono icono--pequeno") }}Añadir todo el kit al carrito</button>
     </form>
-    {% if hogar.bebes %}<p class="nota">Con bebés, añade pañales, leche de fórmula y biberones para 3 días.</p>{% endif %}
-    {% if hogar.ancianos %}<p class="nota">Reserva la medicación habitual de cada persona mayor para al menos 7 días.</p>{% endif %}
+    {% if consejos %}
+    <section class="consejos" aria-labelledby="titulo-consejos">
+      <h3 id="titulo-consejos">Consejos para tu hogar</h3>
+      <ul>{% for consejo in consejos %}<li>{{ consejo }}</li>{% endfor %}</ul>
+      <p class="texto-suave">También aparecerán en tu guía PDF.</p>
+    </section>
+    {% endif %}
     <button type="button" class="boton boton--secundario solo-con-js" data-imprimir>Imprimir esta lista</button>
 
     <details class="explicacion">
@@ -86,7 +117,8 @@
         <li>Agua: 3 litros por persona y día (y 1 litro por mascota).</li>
         <li>Comida: 2.000 kcal por persona y día, como indica Protección Civil.</li>
         <li>Raciones de 500 kcal, redondeando siempre hacia arriba.</li>
-        <li>Un botiquín por cada 4 personas.</li>
+        <li>Un botiquín por cada 4 personas y una mochila infantil por niño.</li>
+        <li>Bebés y mascotas: un kit propio cada 3 días.</li>
       </ul>
     </details>
     {% else %}

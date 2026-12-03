@@ -35,10 +35,17 @@ def login_requerido(vista: Callable) -> Callable:
 
     Args:
         vista: Función de la vista que se quiere proteger.
+
+    Returns:
+        Callable: La vista envuelta con la comprobación de sesión.
     """
     @wraps(vista)
     def envoltura(*args: object, **kwargs: object) -> ResponseReturnValue:
-        """Comprueba la sesión antes de ejecutar la vista original."""
+        """Comprueba la sesión antes de ejecutar la vista original.
+
+        Returns:
+            ResponseReturnValue: La vista original o una redirección al login.
+        """
         if not session.get("admin"):
             flash("Inicia sesión para acceder al panel.", "aviso")
             return redirect(url_for("admin.login", siguiente=request.path))
@@ -48,7 +55,11 @@ def login_requerido(vista: Callable) -> Callable:
 
 @bp.route("/login", methods=["GET", "POST"])
 def login() -> ResponseReturnValue:
-    """Formulario de acceso del personal autorizado."""
+    """Formulario de acceso del personal autorizado.
+
+    Returns:
+        ResponseReturnValue: La página HTML (o una redirección).
+    """
     error = None
     if request.method == "POST":
         try:
@@ -73,7 +84,11 @@ def login() -> ResponseReturnValue:
 
 @bp.post("/salir")
 def salir() -> ResponseReturnValue:
-    """Cierra la sesión."""
+    """Cierra la sesión.
+
+    Returns:
+        ResponseReturnValue: Redirección a la portada.
+    """
     session.clear()
     flash("Has cerrado la sesión.", "exito")
     return redirect(url_for("publico.inicio"))
@@ -82,7 +97,11 @@ def salir() -> ResponseReturnValue:
 @bp.get("")
 @login_requerido
 def panel() -> ResponseReturnValue:
-    """Inventario, estado de alerta y auditoría reciente."""
+    """Inventario, estado de alerta y auditoría reciente.
+
+    Returns:
+        ResponseReturnValue: La página HTML (o una redirección).
+    """
     conexion = obtener_conexion()
     kits = kit_repository.listar_kits(conexion)
     return render_template(
@@ -105,6 +124,9 @@ def operar_stock(kit_id: int, accion: str) -> ResponseReturnValue:
     Args:
         kit_id: Identificador del kit en la base de datos.
         accion: Nombre de la acción auditada (por ejemplo BLOQUEO).
+
+    Returns:
+        ResponseReturnValue: Redirección al panel, en la fila del kit.
     """
     if accion not in ACCIONES:
         return redirect(url_for("admin.panel"))
@@ -119,7 +141,11 @@ def operar_stock(kit_id: int, accion: str) -> ResponseReturnValue:
 @bp.post("/alerta")
 @login_requerido
 def cambiar_alerta() -> ResponseReturnValue:
-    """Activa o desactiva la Alerta Roja global (solo Protección Civil)."""
+    """Activa o desactiva la Alerta Roja global (solo Protección Civil).
+
+    Returns:
+        ResponseReturnValue: Redirección al panel.
+    """
     seguridad.comprobar_rol(session.get("rol"), ROL_COORDINADOR)
     activar = request.form.get("activar") == "1"
     proteccion_civil_service.cambiar_alerta(

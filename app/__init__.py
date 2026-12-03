@@ -142,6 +142,7 @@ def _registrar_plantillas(app: Flask) -> None:
         return {
             "csrf_token": session.get("csrf", ""),
             "alto_contraste": request.cookies.get(COOKIE_CONTRASTE) == "1",
+            "texto_grande": request.cookies.get("texto_grande") == "1",
             "alerta_activa": proteccion_civil_service.alerta_activa(conexion),
             "alerta_zona": proteccion_civil_service.zona_alerta(conexion),
             "limite_alerta": app.config["LIMITE_ALERTA"],

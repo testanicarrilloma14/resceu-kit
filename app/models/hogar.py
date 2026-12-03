@@ -46,3 +46,39 @@ class Recomendacion:
     sku: str
     cantidad: int
     motivo: str
+
+
+@dataclass(frozen=True)
+class NecesidadesEspeciales:
+    """Necesidades especiales del hogar (mejora HU-09).
+
+    No se pregunta el sexo de nadie: se pregunta directamente por la
+    necesidad (por ejemplo, productos de higiene menstrual). Así se pide solo
+    el dato imprescindible (minimización del RGPD).
+
+    Varios campos son **datos de salud**, una categoría especial del RGPD
+    (artículo 9). Por eso solo se usan para calcular la recomendación y la
+    guía PDF: viven en la sesión del navegador y nunca se guardan en la base
+    de datos.
+    """
+
+    personas_higiene_menstrual: int = 0
+    embarazo_lactancia: bool = False
+    medicacion_cronica: bool = False
+    equipo_medico_electrico: bool = False
+    movilidad_reducida: bool = False
+    dieta_especial: bool = False
+    discapacidad_sensorial: bool = False
+
+    @property
+    def alguna(self) -> bool:
+        """True si se ha marcado al menos una necesidad especial."""
+        return any(asdict(self).values())
+
+    def como_dict(self) -> dict[str, int | bool]:
+        """Convierte las necesidades en diccionario (para la sesión).
+
+        Returns:
+            dict[str, int | bool]: Valor de cada necesidad.
+        """
+        return asdict(self)
