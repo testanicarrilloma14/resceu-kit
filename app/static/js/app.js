@@ -39,27 +39,30 @@
     destino.focus();
   }
 
-  // 3. Modo alto contraste ("modo emergencia") al instante, sin recargar.
-  //    El formulario se sigue enviando en segundo plano para que el
-  //    servidor guarde la preferencia en una cookie.
-  var conmutador = document.querySelector(".conmutador");
-  if (conmutador && window.fetch) {
-    conmutador.addEventListener("submit", function (evento) {
-      evento.preventDefault();
-      var raiz = document.documentElement;
-      var activo = raiz.getAttribute("data-tema") === "alto-contraste";
-      if (activo) {
-        raiz.removeAttribute("data-tema");
-      } else {
-        raiz.setAttribute("data-tema", "alto-contraste");
-      }
-      conmutador.querySelector("button").setAttribute("aria-pressed", String(!activo));
-      fetch(conmutador.action, {
-        method: "POST",
-        body: new FormData(conmutador),
-        credentials: "same-origin"
-      }).catch(function (error) {
-        console.warn("No se pudo guardar la preferencia de contraste:", error);
+  // 3. Preferencias visuales al instante, sin recargar: alto contraste
+  //    ("modo emergencia") y texto grande. El formulario se sigue enviando en
+  //    segundo plano para que el servidor guarde la preferencia en una cookie.
+  if (window.fetch) {
+    document.querySelectorAll(".conmutador").forEach(function (formulario) {
+      formulario.addEventListener("submit", function (evento) {
+        evento.preventDefault();
+        var raiz = document.documentElement;
+        var atributo = formulario.getAttribute("data-atributo");
+        var valor = formulario.getAttribute("data-valor");
+        var activo = raiz.getAttribute(atributo) === valor;
+        if (activo) {
+          raiz.removeAttribute(atributo);
+        } else {
+          raiz.setAttribute(atributo, valor);
+        }
+        formulario.querySelector("button").setAttribute("aria-pressed", String(!activo));
+        fetch(formulario.action, {
+          method: "POST",
+          body: new FormData(formulario),
+          credentials: "same-origin"
+        }).catch(function (error) {
+          console.warn("No se pudo guardar la preferencia:", error);
+        });
       });
     });
   }

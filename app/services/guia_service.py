@@ -2,8 +2,12 @@
 from collections.abc import Mapping, Sequence
 from datetime import date, timedelta
 
-from app.models import Hogar
-from app.services.calculadora import DIAS_POR_DEFECTO, calcular_necesidades
+from app.models import Hogar, NecesidadesEspeciales
+from app.services.calculadora import (
+    DIAS_POR_DEFECTO,
+    calcular_necesidades,
+    generar_consejos,
+)
 from app.services.pdf_service import generar_pdf
 from app.utils import formatear_euros, formatear_fecha
 
@@ -58,12 +62,34 @@ CONSEJOS_EMERGENCIA = (
 )
 
 
+PAGINA_NINOS = (
+    ("titulo", "Nuestro plan de emergencia"),
+    ("nota", "Página para leer y rellenar con los niños de la casa."),
+    ("subtitulo", "Si pasa algo, yo sé qué hacer"),
+    ("casilla", "Sé dónde está mi mochila y qué lleva dentro."),
+    ("casilla", "Me sé el nombre y el teléfono de un adulto de la familia."),
+    ("casilla", "Si oigo la alarma, busco a un adulto y hago lo que me dice."),
+    ("casilla", "Sé cuál es nuestro punto de encuentro."),
+    ("casilla", "El 112 es el número para pedir ayuda."),
+    ("subtitulo", "Mis datos"),
+    ("texto", "Me llamo: ________________________________"),
+    ("texto", "Mi adulto de confianza es: ________________________________"),
+    ("texto", "Su teléfono es: ________________________________"),
+    ("texto", "Nuestro punto de encuentro es: ________________________________"),
+    ("subtitulo", "Para los adultos"),
+    ("texto", "Practicad el plan como un juego un par de veces al año. Que cada niño "
+              "prepare su mochila con algo que le dé tranquilidad: un muñeco, un "
+              "cuento o un juego sin pilas."),
+)
+
+
 def construir_guia(
     pedido: Mapping,
     lineas: Sequence[Mapping],
     hogar: Hogar,
     dias: int = DIAS_POR_DEFECTO,
     hoy: date | None = None,
+    especiales: NecesidadesEspeciales | None = None,
 ) -> bytes:
     """Construye el PDF personalizado para el pedido (RF-05).
 
@@ -73,6 +99,8 @@ def construir_guia(
         hogar: Composición del hogar, si se usó la calculadora.
         dias: Días de autonomía elegidos en la calculadora.
         hoy: Fecha de referencia (se puede fijar en los tests).
+        especiales: Necesidades especiales del hogar (mejora HU-09). Llegan
+            de la sesión: no se guardan en la base de datos.
 
     Returns:
         bytes: El archivo PDF listo para descargar.
@@ -112,15 +140,25 @@ def construir_guia(
         bloques.append(
             ("casilla", "Comida, agua, correa y transportín para cada mascota.")
         )
+    especiales = especiales or NecesidadesEspeciales()
+    if especiales.personas_higiene_menstrual:
+        bloques.append(("casilla", "Productos de higiene menstrual e íntima."))
 
-    bloques.append(("subtitulo", "4. Durante la emergencia"))
+    numero = 4
+    consejos = generar_consejos(hogar, especiales)
+    if consejos:
+        bloques.append(("subtitulo", f"{numero}. Consejos para vuestro hogar"))
+        bloques += [("texto", f"- {consejo}") for consejo in consejos]
+        numero += 1
+
+    bloques.append(("subtitulo", f"{numero}. Durante la emergencia"))
     bloques += [("texto", f"- {consejo}") for consejo in CONSEJOS_EMERGENCIA]
 
     bloques += [
-        ("subtitulo", "5. Mantenimiento del kit"),
+        ("subtitulo", f"{numero + 1}. Mantenimiento del kit"),
         ("texto", f"Revisa caducidades y pilas cada {MESES_REVISION} meses. "
                   f"Próxima revisión recomendada: {revision.strftime('%d/%m/%Y')}."),
-        ("subtitulo", "6. Teléfonos y punto de encuentro"),
+        ("subtitulo", f"{numero + 2}. Teléfonos y punto de encuentro"),
         ("texto", "Emergencias: 112"),
         ("texto", "Contacto familiar 1: ______________________________"),
         ("texto", "Contacto familiar 2: ______________________________"),
@@ -128,4 +166,6 @@ def construir_guia(
         ("nota", "Documento orientativo. "
                  "Sigue siempre las instrucciones de las autoridades."),
     ]
+    if hogar.ninos:
+        bloques += [("salto", ""), *PAGINA_NINOS]
     return generar_pdf(bloques, titulo=f"Guía de resiliencia · {pedido['codigo']}")

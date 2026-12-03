@@ -2,7 +2,7 @@
 import pytest
 
 from app.exceptions import DatosHogarInvalidosError
-from app.models import Hogar
+from app.models import Hogar, NecesidadesEspeciales
 from app.services import calculadora
 
 
@@ -71,6 +71,7 @@ def test_recomendacion_familia_4_usa_un_kit_plus():
         calculadora.SKU_FAMILIAR_PLUS: 1,
         calculadora.SKU_BOTIQUIN: 1,
         calculadora.SKU_BLACKOUT: 1,
+        calculadora.SKU_GO_BAG_INFANTIL: 2,  # una mochila por niño (HU-09)
     }
 
 
@@ -96,3 +97,63 @@ def test_recomendacion_cubre_siempre_las_necesidades():
             plus = por_sku.get(calculadora.SKU_FAMILIAR_PLUS, 0)
             assert basicos * 18 + plus * 36 >= necesidades.litros_agua
             assert basicos * 24 + plus * 48 >= necesidades.raciones
+
+
+
+# --- Mejora HU-09: necesidades especiales ---------------------------------
+def _por_sku(hogar, dias=3, especiales=None):
+    necesidades = calculadora.calcular_necesidades(hogar, dias)
+    return {
+        r.sku: r.cantidad
+        for r in calculadora.recomendar_kits(hogar, necesidades, especiales)
+    }
+
+
+def test_equipo_medico_electrico_recomienda_blackout_solar():
+    especiales = NecesidadesEspeciales(equipo_medico_electrico=True)
+    por_sku = _por_sku(Hogar(adultos=1, ancianos=1), especiales=especiales)
+    assert calculadora.SKU_BLACKOUT_SOLAR in por_sku
+    assert calculadora.SKU_BLACKOUT not in por_sku
+
+
+def test_bebes_y_mascotas_un_kit_cada_3_dias():
+    por_sku = _por_sku(Hogar(adultos=2, bebes=1, mascotas=2), dias=7)
+    assert por_sku[calculadora.SKU_BEBE] == 3          # 1 bebé x 3 periodos
+    assert por_sku[calculadora.SKU_MASCOTA] == 6       # 2 mascotas x 3 periodos
+
+
+def test_higiene_menstrual_un_kit_por_persona():
+    especiales = NecesidadesEspeciales(personas_higiene_menstrual=2)
+    por_sku = _por_sku(Hogar(adultos=2, ninos=1), especiales=especiales)
+    assert por_sku[calculadora.SKU_HIGIENE_INTIMA] == 2
+
+
+def test_leer_casillas_de_necesidades_especiales():
+    especiales = calculadora.leer_necesidades_especiales(
+        {"personas_higiene_menstrual": "1", "medicacion_cronica": "si"},
+        Hogar(adultos=2),
+    )
+    assert especiales.personas_higiene_menstrual == 1
+    assert especiales.medicacion_cronica
+    assert not especiales.equipo_medico_electrico
+
+
+def test_mas_personas_con_higiene_menstrual_que_personas_lanza_error():
+    with pytest.raises(DatosHogarInvalidosError):
+        calculadora.leer_necesidades_especiales(
+            {"personas_higiene_menstrual": "2"}, Hogar(adultos=1, bebes=1)
+        )
+
+
+def test_consejos_personalizados_empiezan_por_lo_mas_urgente():
+    especiales = NecesidadesEspeciales(
+        equipo_medico_electrico=True, movilidad_reducida=True
+    )
+    consejos = calculadora.generar_consejos(Hogar(adultos=1, mascotas=1), especiales)
+    assert consejos[0].startswith("Equipo médico eléctrico")
+    assert any("Movilidad reducida" in c for c in consejos)
+    assert any("albergues" in c for c in consejos)
+
+
+def test_hogar_sin_necesidades_no_recibe_consejos():
+    assert calculadora.generar_consejos(Hogar(adultos=2)) == []

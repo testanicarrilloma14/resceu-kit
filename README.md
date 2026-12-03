@@ -14,7 +14,8 @@ Aplicación web diseñada bajo las directivas europeas de protección civil (Inf
 - **Panel interno con dos roles:**
   - *Coordinador de Protección Civil:* Alerta Roja y bloqueo de stock.
   - *Administrador de Almacén:* reposición de inventario.
-- **Accesibilidad WCAG 2.1 AA:** modo alto contraste, modo oscuro automático y navegación completa por teclado.
+- **Diseño inclusivo (mejora HU-09):** necesidades especiales opcionales (higiene menstrual, equipo médico eléctrico, medicación, movilidad, embarazo, dieta, discapacidad sensorial), kits de bebé, mascota e higiene íntima, consejos personalizados y página para niños en la guía. Los datos de salud no se guardan.
+- **Accesibilidad WCAG 2.1 AA:** modo alto contraste, texto grande, modo oscuro automático y navegación completa por teclado.
 
 ## Requisitos previos
 
@@ -65,7 +66,7 @@ La base de datos `resceu_kit.db` y el catálogo de ejemplo se crean solos en el 
 ## Calidad del código
 
 ```bash
-pytest -v --color=yes          # 81 pruebas, 100 % en verde
+pytest -v --color=yes          # 93 pruebas, 100 % en verde
 pytest --cov=app tests/        # cobertura
 black app/ tests/              # formato automático (PEP 8, línea de 88)
 flake8 app/ --statistics       # cero errores
@@ -85,7 +86,7 @@ app/
 ├── database.py     Conexión y transacciones ACID
 ├── schema.sql      Tablas con restricciones CHECK
 └── logging_config.py
-tests/              81 pruebas pytest
+tests/              93 pruebas pytest
 docs/               Documentación de cada día (01 a 08) y diagramas UML
 logs/               resceu_sistema.log
 scripts/            generar_env.py
@@ -132,7 +133,7 @@ Medición con Chrome → F12 → Lighthouse → Móvil (o pestaña Network → *
 | 2. Modelado UML (UD3) | 15 | Casos de uso con include/extend y 3 actores, clases con tipos y multiplicidades, secuencia del checkout con `alt`/`loop` (`docs/04`). |
 | 3. Web y calculadora (UD4) | 20 | Calculadora con resultado instantáneo, catálogo responsive, modo alto contraste sin recarga, checkout simulado y PDF. |
 | 4. Calidad y PEP 8 (UD5) | 15 | 3 capas desacopladas, type hints en todas las firmas, constantes y Enum, Black + Flake8. |
-| 5. Testing (UD6) | 15 | 81 pruebas en verde, fixtures en `conftest.py`, casos límite y excepciones. |
+| 5. Testing (UD6) | 15 | 93 pruebas en verde, fixtures en `conftest.py`, casos límite y excepciones. |
 | 6. Excepciones y logging (UD7) | 10 | Paquete `app/exceptions/`, `try/except/else/finally`, `logs/resceu_sistema.log` con 5 niveles. |
 | 7. Documentación (UD8) | 10 | Este README, docstrings Google en todas las funciones públicas y manual de usuario. |
 

@@ -8,7 +8,7 @@ from flask import (
 
 from app.database import obtener_conexion
 from app.exceptions import DatosContactoInvalidosError
-from app.models import DatosEnvio, Hogar, Kit
+from app.models import DatosEnvio, Hogar, Kit, NecesidadesEspeciales
 from app.repositories import kit_repository, pedido_repository
 from app.services import calculadora, carrito_service, guia_service, pedido_service
 from app.services import precios
@@ -51,7 +51,11 @@ def _destino_seguro(destino: str | None) -> str:
 
 @bp.get("/carrito")
 def ver_carrito() -> ResponseReturnValue:
-    """Muestra el carrito con avisos si algo ya no tiene stock."""
+    """Muestra el carrito con avisos si algo ya no tiene stock.
+
+    Returns:
+        ResponseReturnValue: La página HTML (o una redirección).
+    """
     carrito = _carrito()
     kits = kit_repository.obtener_kits_por_id(obtener_conexion(), list(carrito))
     resumen = carrito_service.resumir(carrito, kits)
@@ -60,7 +64,11 @@ def ver_carrito() -> ResponseReturnValue:
 
 @bp.post("/carrito/anadir")
 def anadir() -> ResponseReturnValue:
-    """Añade un kit desde el catálogo."""
+    """Añade un kit desde el catálogo.
+
+    Returns:
+        ResponseReturnValue: Redirección a la página anterior.
+    """
     kit = _kit_del_formulario()
     _guardar(carrito_service.anadir(
         _carrito(), kit, request.form.get("cantidad", "1"), _alerta()
@@ -71,10 +79,15 @@ def anadir() -> ResponseReturnValue:
 
 @bp.post("/carrito/recomendado")
 def anadir_recomendado() -> ResponseReturnValue:
-    """"Un solo clic": mete en el carrito todo lo que recomendó la calculadora."""
+    """"Un solo clic": mete en el carrito todo lo que recomendó la calculadora.
+
+    Returns:
+        ResponseReturnValue: Redirección al carrito.
+    """
     hogar, dias = calculadora.leer_formulario(request.form)
+    especiales = calculadora.leer_necesidades_especiales(request.form, hogar)
     recomendaciones = calculadora.recomendar_kits(
-        hogar, calculadora.calcular_necesidades(hogar, dias)
+        hogar, calculadora.calcular_necesidades(hogar, dias), especiales
     )
     kits = kit_repository.obtener_kits_por_sku(
         obtener_conexion(), [r.sku for r in recomendaciones]
@@ -85,6 +98,7 @@ def anadir_recomendado() -> ResponseReturnValue:
     _guardar(carrito)
     session["hogar"] = hogar.como_dict()
     session["dias"] = dias
+    session["especiales"] = especiales.como_dict()
     flash("Hemos añadido tu kit recomendado al carrito.", "exito")
     for aviso in avisos:
         flash(aviso, "aviso")
@@ -93,7 +107,11 @@ def anadir_recomendado() -> ResponseReturnValue:
 
 @bp.post("/carrito/actualizar")
 def actualizar() -> ResponseReturnValue:
-    """Cambia la cantidad de una línea (0 la elimina)."""
+    """Cambia la cantidad de una línea (0 la elimina).
+
+    Returns:
+        ResponseReturnValue: Redirección al carrito.
+    """
     kit = _kit_del_formulario()
     _guardar(carrito_service.actualizar(
         _carrito(), kit, request.form.get("cantidad", ""), _alerta()
@@ -104,7 +122,11 @@ def actualizar() -> ResponseReturnValue:
 
 @bp.post("/carrito/eliminar")
 def eliminar() -> ResponseReturnValue:
-    """Quita una línea del carrito."""
+    """Quita una línea del carrito.
+
+    Returns:
+        ResponseReturnValue: Redirección al carrito.
+    """
     kit = _kit_del_formulario()
     _guardar(carrito_service.eliminar(_carrito(), kit.id))
     flash(f"Eliminado del carrito: {kit.nombre}.", "exito")
@@ -113,7 +135,11 @@ def eliminar() -> ResponseReturnValue:
 
 @bp.route("/checkout", methods=["GET", "POST"])
 def checkout() -> ResponseReturnValue:
-    """Formulario de envío y confirmación del pedido."""
+    """Formulario de envío y confirmación del pedido.
+
+    Returns:
+        ResponseReturnValue: La página HTML (o una redirección).
+    """
     conexion = obtener_conexion()
     carrito = _carrito()
     kits = kit_repository.obtener_kits_por_id(conexion, list(carrito))
@@ -168,6 +194,9 @@ def confirmacion(codigo: str) -> ResponseReturnValue:
 
     Args:
         codigo: Código público del pedido (por ejemplo RK-8F3A2C1D).
+
+    Returns:
+        ResponseReturnValue: La página HTML (o una redirección).
     """
     pedido = _pedido_propio(codigo)
     lineas = pedido_repository.obtener_lineas(obtener_conexion(), pedido["id"])
@@ -185,13 +214,19 @@ def guia_pdf(codigo: str) -> ResponseReturnValue:
 
     Args:
         codigo: Código público del pedido (por ejemplo RK-8F3A2C1D).
+
+    Returns:
+        ResponseReturnValue: El PDF con cabeceras de descarga.
     """
     pedido = _pedido_propio(codigo)
     lineas = pedido_repository.obtener_lineas(obtener_conexion(), pedido["id"])
     grupos = ("adultos", "ninos", "ancianos", "bebes", "mascotas")
     hogar = Hogar(**{grupo: pedido[grupo] for grupo in grupos})
+    # Las necesidades especiales (datos de salud) salen de la sesión del
+    # navegador: no están guardadas en la base de datos (RGPD art. 9).
+    especiales = NecesidadesEspeciales(**session.get("especiales", {}))
     contenido = guia_service.construir_guia(
-        pedido, lineas, hogar, pedido["dias_autonomia"]
+        pedido, lineas, hogar, pedido["dias_autonomia"], especiales=especiales
     )
     return contenido, 200, {
         "Content-Type": "application/pdf",

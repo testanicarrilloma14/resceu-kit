@@ -1,6 +1,6 @@
 {% from "macros.html" import icono %}
 <!doctype html>
-<html lang="es"{% if alto_contraste %} data-tema="alto-contraste"{% endif %}>
+<html lang="es"{% if alto_contraste %} data-tema="alto-contraste"{% endif %}{% if texto_grande %} data-texto="grande"{% endif %}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -34,13 +34,25 @@
           {% if admin %}<li><a href="{{ url_for('admin.panel') }}" {% if ruta == "admin.panel" %}aria-current="page"{% endif %}>Panel interno</a></li>{% endif %}
         </ul>
       </nav>
-      <form class="conmutador" method="post" action="{{ url_for('publico.cambiar_contraste') }}">
-        <input type="hidden" name="csrf" value="{{ csrf_token }}">
-        <input type="hidden" name="volver" value="{{ request.full_path if request.method == 'GET' else '/' }}">
-        <button type="submit" class="boton boton--fantasma boton--compacto" aria-pressed="{{ 'true' if alto_contraste else 'false' }}">
-          {{ icono("contraste", "icono icono--pequeno") }}Alto contraste
-        </button>
-      </form>
+      <div class="conmutadores">
+        {% set volver = request.full_path if request.method == 'GET' else '/' %}
+        <form class="conmutador" method="post" action="{{ url_for('publico.cambiar_texto') }}"
+              data-atributo="data-texto" data-valor="grande">
+          <input type="hidden" name="csrf" value="{{ csrf_token }}">
+          <input type="hidden" name="volver" value="{{ volver }}">
+          <button type="submit" class="boton boton--fantasma boton--compacto" aria-pressed="{{ 'true' if texto_grande else 'false' }}">
+            <span aria-hidden="true">A+&nbsp;</span>Texto grande
+          </button>
+        </form>
+        <form class="conmutador" method="post" action="{{ url_for('publico.cambiar_contraste') }}"
+              data-atributo="data-tema" data-valor="alto-contraste">
+          <input type="hidden" name="csrf" value="{{ csrf_token }}">
+          <input type="hidden" name="volver" value="{{ volver }}">
+          <button type="submit" class="boton boton--fantasma boton--compacto" aria-pressed="{{ 'true' if alto_contraste else 'false' }}">
+            {{ icono("contraste", "icono icono--pequeno") }}Alto contraste
+          </button>
+        </form>
+      </div>
     </div>
   </header>
 

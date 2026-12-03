@@ -41,6 +41,17 @@ classDiagram
         +mascotas: int
         +personas() int
     }
+    class NecesidadesEspeciales {
+        <<solo en sesión · RGPD art. 9>>
+        +personas_higiene_menstrual: int
+        +embarazo_lactancia: bool
+        +medicacion_cronica: bool
+        +equipo_medico_electrico: bool
+        +movilidad_reducida: bool
+        +dieta_especial: bool
+        +discapacidad_sensorial: bool
+        +alguna() bool
+    }
     class Necesidades {
         +dias: int
         +litros_agua: int
@@ -109,6 +120,8 @@ classDiagram
     Kit "1" *-- "1..*" ElementoKit : contiene
     Kit "0..*" --> "1" CategoriaKit : pertenece a
     Hogar "1" ..> "1" Necesidades : se calcula
+    Hogar "1" -- "0..1" NecesidadesEspeciales : puede tener
+    NecesidadesEspeciales "0..1" ..> "0..*" Recomendacion : añade
     Necesidades "1" ..> "1..*" Recomendacion : genera
     Recomendacion "0..*" --> "1" Kit : recomienda
     ResumenCarrito "1" *-- "0..*" LineaCarrito

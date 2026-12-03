@@ -41,6 +41,8 @@ Este documento define **qué** debe hacer la plataforma `rescEU-Kit` y **con qu�
 | S-05 | ¿Quién accede al panel de RF-04? | Requisito derivado **RF-06**: acceso con usuario, contraseña y rol. |
 | S-06 | ¿Cómo es el pago? | **Pasarela simulada**: no se cobra dinero real (el enunciado pide checkout simulado). |
 | S-07 | Agua de mascotas | Mejora propia: 1 L por mascota y día. |
+| S-08 | ¿Se pregunta el sexo de las personas? | **No.** Se pregunta directamente por la necesidad (higiene menstrual, embarazo o lactancia). Es más preciso y respeta la minimización de datos del RGPD. |
+| S-09 | ¿Se guardan los datos de salud? | **No.** Solo se usan para calcular; viven en la sesión del navegador (RGPD, art. 9). |
 
 ---
 
@@ -53,6 +55,7 @@ Este documento define **qué** debe hacer la plataforma `rescEU-Kit` y **con qu�
 | **RF-03** | Carrito y checkout | El usuario podrá añadir, modificar y eliminar kits. El sistema rechazará cualquier cantidad superior al stock disponible. El checkout pedirá datos de envío, aplicará el 15 % de descuento a familias numerosas, desglosará el IVA del 21 % y mostrará el resumen con un código de pedido. | Must |
 | **RF-04** | Bloqueo por Alerta Roja | El Coordinador de Protección Civil podrá **bloquear, liberar y enviar** unidades de cada kit y **activar la Alerta Roja**. Con la alerta activa, los kits médicos no se venderán a particulares y el resto se limitará a 2 unidades por kit y pedido. Toda acción quedará en un registro de auditoría. | Must |
 | **RF-05** | Ficha de Resiliencia en PDF | Al confirmar el pedido, el navegador descargará automáticamente (a los 2 s, con aviso y botón de respaldo) una guía PDF personalizada con las necesidades del hogar, la lista de comprobación y la fecha de revisión del kit. | Should |
+| **RF-07** *(mejora, HU-09)* | Necesidades especiales | La calculadora tendrá un bloque **opcional** para indicar necesidades del hogar sin preguntar el sexo de nadie: número de personas que usan productos de higiene menstrual, equipo médico eléctrico, medicación diaria, movilidad reducida, embarazo o lactancia, dieta especial y discapacidad sensorial. Con ellas recomendará kits adicionales (mochila infantil por niño; kits de bebé y mascota, uno cada 3 días; kit de higiene íntima por persona; Blackout Solar si hay equipo médico) y mostrará consejos personalizados en pantalla y en la guía PDF. Estos datos **no se guardarán en la base de datos** (RGPD, art. 9). | Should |
 | **RF-06** *(derivado)* | Acceso por roles | El panel interno exigirá usuario y contraseña. El rol *Coordinador* gestiona la alerta y el bloqueo; el rol *Almacén* repone stock. Un rol no podrá ejecutar las acciones del otro. | Must |
 
 ---
@@ -65,7 +68,7 @@ Este documento define **qué** debe hacer la plataforma `rescEU-Kit` y **con qu�
 | **RNF-02** | **U**sabilidad / Accesibilidad | Cumplimiento WCAG 2.1 nivel AA con modo de alto contraste. | Contraste de texto **≥ 4,5:1** y de componentes **≥ 3:1**. **100 %** de funciones usables solo con teclado. Objetivos táctiles **≥ 44 px**. Lighthouse Accesibilidad **≥ 95**. |
 | **RNF-03** | **R**eliability (Fiabilidad) | Integridad transaccional ACID en SQLite: nunca se vende stock que no existe. | **0** ventas por encima del stock en las pruebas. Si falla una línea del pedido, **0** cambios en la base de datos (rollback total). |
 | **RNF-04** | **F**uncionalidad · Seguridad (RGPD) | Los datos personales se guardan cifrados. | **100 %** de los campos personales (nombre, email, teléfono, dirección) cifrados en reposo. **0** datos personales en el log. Contraseñas con PBKDF2 de **200.000** iteraciones. |
-| *RNF-05* | **S**upportability (Mantenibilidad) | Código mantenible y probado. | **0** avisos de Flake8; Black sin cambios pendientes; **≥ 8** pruebas pytest al 100 % (hay 81). |
+| *RNF-05* | **S**upportability (Mantenibilidad) | Código mantenible y probado. | **0** avisos de Flake8; Black sin cambios pendientes; **≥ 8** pruebas pytest al 100 % (hay 93). |
 
 ---
 
@@ -251,6 +254,30 @@ Escenario 2: Error de negocio registrado
   Y no contiene ningún dato personal
 ```
 
+### HU-09 · Necesidades especiales del hogar (RF-07) · 5 PH · Sprint 3 · *mejora añadida por el Product Owner*
+
+**COMO** persona que cuida de un hogar con bebés, mayores, mascotas o alguien con un tratamiento médico,
+**QUIERO** indicar esas necesidades en la calculadora sin dar más datos de los necesarios,
+**PARA** recibir un kit y unos consejos adaptados a mi familia real.
+
+```gherkin
+Escenario 1: Paciente con equipo médico eléctrico
+  Dado que marco "Equipo médico que funciona con electricidad"
+  Cuando pulso "Calcular mis necesidades"
+  Entonces se recomienda el "Kit Blackout Solar" en lugar del "Kit Blackout Básico"
+  Y el primer consejo indica avisar a la compañía eléctrica y al centro de salud
+
+Escenario 2: Bebés y mascotas durante una semana
+  Dado un hogar con 2 adultos, 1 bebé, 2 mascotas y 7 días de autonomía
+  Cuando pulso "Calcular mis necesidades"
+  Entonces se recomiendan 3 "Kit Bebé 72h" y 6 "Kit Mascota 72h"
+
+Escenario 3: Privacidad de los datos de salud
+  Dado que he marcado "Medicación diaria" y he confirmado un pedido
+  Cuando se consulta la base de datos
+  Entonces no aparece ningún dato sobre medicación ni equipos médicos
+```
+
 ---
 
 ## 5. Matriz de Trazabilidad de Requisitos (RTM)
@@ -271,4 +298,6 @@ Escenario 2: Error de negocio registrado
 | RNF-02 | Alto contraste WCAG 2.1 AA | HU-03 | `static/css/estilos.css` · `static/js/app.js` | `test_contraste_wcag_accesible()` |
 | RNF-03 | Integridad ACID | HU-05 | `app/database.py` · `transaccion()` | `test_atomicidad_si_falla_la_segunda_linea_no_se_descuenta_la_primera()` |
 | RNF-04 | Cifrado RGPD | HU-08 | `app/services/cifrado_service.py` | `test_datos_personales_se_guardan_cifrados()` |
+| RF-07 | Necesidades especiales y consejos | HU-09 | `app/services/calculadora.py` · `recomendar_kits()`, `generar_consejos()` | `test_equipo_medico_electrico_recomienda_blackout_solar()` |
+| RF-07 | Privacidad de los datos de salud | HU-09 | `app/models/hogar.py` · `NecesidadesEspeciales` (solo en sesión) | `test_datos_de_salud_no_se_guardan_en_la_base_de_datos()` |
 | UD7 | Excepciones y log | HU-08 | `app/exceptions/errores_resceu.py` · `logging_config.py` | `test_checkout_rechazado_queda_en_el_log()` |

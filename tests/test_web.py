@@ -1,5 +1,6 @@
 """Tests de integración: la web completa vista desde un navegador simulado."""
 import re
+import sqlite3
 from pathlib import Path
 
 from tests.conftest import token_csrf
@@ -14,7 +15,7 @@ def test_portada_es_accesible(cliente):
 
 def test_catalogo_muestra_las_4_categorias_y_filtra(cliente):
     html = cliente.get("/catalogo").get_data(as_text=True)
-    assert html.count('class="producto"') == 8
+    assert html.count('class="producto"') == 11
     filtrado = cliente.get("/catalogo?categoria=medico").get_data(as_text=True)
     assert filtrado.count('class="producto"') == 2
 
@@ -126,3 +127,58 @@ def test_contraste_wcag_accesible(cliente):
     html = cliente.get("/").get_data(as_text=True)
     assert 'data-tema="alto-contraste"' in html
     assert 'aria-pressed="true"' in html
+
+
+
+# --- Mejora HU-09 ----------------------------------------------------------
+def test_calculadora_muestra_consejos_y_aviso_de_privacidad(cliente):
+    url = "/calculadora?adultos=1&ancianos=1&equipo_medico_electrico=si"
+    html = cliente.get(url).get_data(as_text=True)
+    assert "No se guardan" in html
+    assert "Consejos para tu hogar" in html
+    assert "Kit Blackout Solar" in html
+
+
+def test_datos_de_salud_no_se_guardan_en_la_base_de_datos(cliente, app):
+    """RGPD art. 9: las necesidades especiales solo viven en la sesión."""
+    csrf = token_csrf(cliente)
+    cliente.post("/carrito/recomendado", data={
+        "csrf": csrf, "adultos": 2, "dias": 3,
+        "medicacion_cronica": "si", "equipo_medico_electrico": "si",
+    })
+    cliente.post("/checkout", data={
+        "csrf": csrf, "nombre": "Ana Ruiz", "email": "ana@correo.es",
+        "telefono": "611222333", "direccion": "Calle Sol 5, 28001 Madrid",
+        "acepta_privacidad": "si",
+    })
+    with cliente.session_transaction() as sesion:
+        assert sesion["especiales"]["medicacion_cronica"] is True
+    conexion = sqlite3.connect(app.config["DATABASE"])
+    volcado = "\n".join(conexion.iterdump()).lower()
+    conexion.close()
+    assert "medicacion" not in volcado and "equipo_medico" not in volcado
+
+
+def test_guia_pdf_incluye_consejos_y_pagina_para_ninos(cliente):
+    csrf = token_csrf(cliente)
+    cliente.post("/carrito/recomendado", data={
+        "csrf": csrf, "adultos": 1, "ninos": 1, "dias": 3, "dieta_especial": "si",
+    })
+    respuesta = cliente.post("/checkout", data={
+        "csrf": csrf, "nombre": "Ana Ruiz", "email": "ana@correo.es",
+        "telefono": "611222333", "direccion": "Calle Sol 5, 28001 Madrid",
+        "acepta_privacidad": "si",
+    })
+    destino = respuesta.headers["Location"]
+    codigo = re.search(r"/pedido/(RK-[0-9A-F]+)", destino).group(1)
+    pdf = cliente.get(f"/pedido/{codigo}/guia.pdf").data
+    assert b"Consejos para vuestro hogar" in pdf
+    assert b"Dieta especial" in pdf
+    assert b"Nuestro plan de emergencia" in pdf
+
+
+def test_texto_grande_se_recuerda(cliente):
+    datos = {"csrf": token_csrf(cliente), "volver": "/"}
+    cliente.post("/preferencias/texto", data=datos)
+    html = cliente.get("/").get_data(as_text=True)
+    assert 'data-texto="grande"' in html
