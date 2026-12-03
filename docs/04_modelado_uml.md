@@ -13,7 +13,7 @@
 **Cómo leerlo:**
 - **Actores** (cajas azules): *Ciudadano*, *Administrador de Almacén* y *Coordinador de Protección Civil*, los tres de la guía.
 - **«include»**: el caso base **siempre** ejecuta el incluido. *Comprar kit* siempre verifica el stock, procesa el pago y cifra los datos. *Activar Alerta Roja* siempre bloquea la venta individual de los kits médicos.
-- **«extend»**: el caso extensor **añade algo opcional** al caso base. *Añadir kit recomendado* amplía *Calcular suministros*, pero calcular no obliga a comprar. *Descargar Ficha PDF* amplía *Comprar kit*.
+- **«extend»**: el caso extensor **añade algo opcional** al caso base. *Añadir kit recomendado* amplía *Calcular suministros*, pero calcular no obliga a comprar. *Indicar necesidades especiales* (mejora HU-09) también es opcional. *Descargar Ficha PDF* amplía *Comprar kit*.
 - *Gestionar proveedores* aparece con borde discontinuo: lo propone la guía, pero no tiene ningún requisito funcional asociado, así que queda **fuera del alcance del MVP** (backlog futuro).
 - Mermaid no dibuja el muñeco de los actores; se usan cajas con el estereotipo «actor».
 
@@ -33,6 +33,7 @@ flowchart LR
         UC7(["Procesar pago simulado"])
         UC8(["Cifrar datos personales"])
         UC2(["Añadir kit recomendado<br/>con un clic"])
+        UC17(["Indicar necesidades<br/>especiales (HU-09)"])
         UC9(["Descargar Ficha de<br/>Resiliencia PDF"])
     end
 
@@ -55,6 +56,7 @@ flowchart LR
     CIU --- UC4
     CIU --- UC5
     UC2 -. "«extend»" .-> UC1
+    UC17 -. "«extend»" .-> UC1
     UC5 -. "«include»" .-> UC6
     UC5 -. "«include»" .-> UC7
     UC5 -. "«include»" .-> UC8
@@ -87,6 +89,7 @@ flowchart LR
 - Las clases son `dataclasses` de `app/models/` con atributos **tipados**. Las marcadas como «tabla SQLite» se guardan directamente en la base de datos.
 - **Visibilidad:** `+` público y `-` privado. Los datos cifrados y el hash de la contraseña se marcan privados: nunca se muestran tal cual.
 - **Multiplicidades:** un `Kit` *contiene* `1..*` `ElementoKit` (composición ◆: si se borra el kit, se borran sus elementos). Un `Pedido` tiene `1..*` `LineaPedido`. Cada `LineaPedido` apunta a exactamente `1` `Kit`.
+- **`NecesidadesEspeciales`** (mejora HU-09) guarda datos de salud, así que se marca «solo en sesión»: se usa para calcular, pero nunca se guarda en SQLite (RGPD, art. 9).
 - **El precio va en céntimos (`int`)** en vez de `float`: con decimales, 0.1 + 0.2 no da 0.3 y una factura podría descuadrar un céntimo.
 - **`descontar_stock()` no es un método de `Kit`**, a diferencia del ejemplo de la guía. Restar el stock en memoria no protege contra dos compras a la vez. Por eso se resta en la base de datos con un único `UPDATE` dentro de una transacción (ver el diagrama de secuencia). `Kit` solo ofrece `tiene_stock()` para consultar.
 
@@ -133,6 +136,17 @@ classDiagram
         +bebes: int
         +mascotas: int
         +personas() int
+    }
+    class NecesidadesEspeciales {
+        <<solo en sesión · RGPD art. 9>>
+        +personas_higiene_menstrual: int
+        +embarazo_lactancia: bool
+        +medicacion_cronica: bool
+        +equipo_medico_electrico: bool
+        +movilidad_reducida: bool
+        +dieta_especial: bool
+        +discapacidad_sensorial: bool
+        +alguna() bool
     }
     class Necesidades {
         +dias: int
@@ -202,6 +216,8 @@ classDiagram
     Kit "1" *-- "1..*" ElementoKit : contiene
     Kit "0..*" --> "1" CategoriaKit : pertenece a
     Hogar "1" ..> "1" Necesidades : se calcula
+    Hogar "1" -- "0..1" NecesidadesEspeciales : puede tener
+    NecesidadesEspeciales "0..1" ..> "0..*" Recomendacion : añade
     Necesidades "1" ..> "1..*" Recomendacion : genera
     Recomendacion "0..*" --> "1" Kit : recomienda
     ResumenCarrito "1" *-- "0..*" LineaCarrito

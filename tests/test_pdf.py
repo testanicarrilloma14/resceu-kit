@@ -39,3 +39,10 @@ def test_guia_personalizada_con_bebes_y_mascotas():
 def test_descripcion_del_hogar_en_singular_y_plural():
     texto = guia_service.describir_hogar(Hogar(adultos=2, ninos=1, mascotas=1))
     assert texto == "2 adultos, 1 niño y 1 mascota"
+
+
+
+def test_salto_fuerza_una_pagina_nueva():
+    bloques = [("texto", "Hoja 1"), ("salto", ""), ("texto", "Hoja 2")]
+    pdf = generar_pdf(bloques, "Saltos")
+    assert pdf.count(b"/Type /Page ") == 2

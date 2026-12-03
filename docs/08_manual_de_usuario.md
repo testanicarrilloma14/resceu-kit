@@ -8,9 +8,10 @@
 1. Pulsa **Calculadora** en el menú (o "Calcula tu kit en 30 segundos" en la portada).
 2. Indica cuántos adultos, niños, personas mayores, bebés y mascotas viven en casa. Puedes escribir el número o usar los botones **−** y **+**.
 3. Elige los **días de autonomía** (3 por defecto = 72 horas; de 1 a 14).
-4. Mientras cambias los números, el recuadro de **cálculo instantáneo** muestra los litros de agua y las kcal.
-5. Pulsa **Calcular mis necesidades** para ver el **kit recomendado** con su precio.
-6. Pulsa **Añadir todo el kit al carrito**. Si quieres una copia en papel, pulsa **Imprimir esta lista**.
+4. Si en casa alguien necesita algo especial, abre **"¿Alguien en casa necesita algo especial?"** e indícalo: personas que usan productos de higiene menstrual, equipo médico eléctrico, medicación diaria, movilidad reducida, embarazo o lactancia, dieta especial o discapacidad visual o auditiva. Es opcional y **no se guarda**.
+5. Mientras cambias los números, el recuadro de **cálculo instantáneo** muestra los litros de agua y las kcal.
+6. Pulsa **Calcular mis necesidades** para ver el **kit recomendado** con su precio y los **consejos para tu hogar**.
+7. Pulsa **Añadir todo el kit al carrito**. Si quieres una copia en papel, pulsa **Imprimir esta lista**.
 
 ### Comprar
 1. En **Catálogo**, filtra por tipo de kit y pulsa **Qué incluye** para ver el contenido.
@@ -21,6 +22,7 @@
 6. La **Guía de resiliencia familiar** en PDF se descarga sola a los 2 segundos. Si no empieza, pulsa **Descargar la guía (PDF)**. Guárdala en el móvil e imprímela.
 
 ### Accesibilidad
+- **Texto grande:** botón **A+ Texto grande** de la cabecera. Aumenta el tamaño de toda la web y se recuerda.
 - **Alto contraste:** botón de la cabecera. Cambia la página al instante a negro, blanco y amarillo y se recuerda para la próxima visita.
 - **Modo oscuro:** automático si tu móvil u ordenador lo usa.
 - **Teclado:** `Tab` avanza, `Mayús + Tab` retrocede e `Intro` activa. El primer `Tab` muestra "Saltar al contenido principal".

@@ -11,7 +11,7 @@ necesita 36 L y 24.000 kcal.
 import math
 
 from app.exceptions import DatosHogarInvalidosError
-from app.models import Hogar, Necesidades, Recomendacion
+from app.models import Hogar, Necesidades, NecesidadesEspeciales, Recomendacion
 
 DIAS_POR_DEFECTO = 3               # 72 horas (Informe Niinistö)
 DIAS_MINIMO = 1
@@ -28,6 +28,22 @@ SKU_FAMILIAR_BASICO = "FAM-72-B"   # 18 L y 24 raciones (2 personas, 3 días)
 SKU_FAMILIAR_PLUS = "FAM-72-P"     # 36 L y 48 raciones (4 personas, 3 días)
 SKU_BOTIQUIN = "MED-BOT"
 SKU_BLACKOUT = "BLK-BAS"
+SKU_BLACKOUT_SOLAR = "BLK-SOL"
+SKU_GO_BAG_INFANTIL = "GOB-INF"
+# Kits de la mejora HU-09 (cada uno cubre a 1 persona o mascota durante 3 días)
+SKU_BEBE = "FAM-BEBE"
+SKU_MASCOTA = "FAM-MASC"
+SKU_HIGIENE_INTIMA = "FAM-HIG"
+DIAS_POR_KIT_INDIVIDUAL = 3
+
+CASILLAS_ESPECIALES = (
+    "embarazo_lactancia",
+    "medicacion_cronica",
+    "equipo_medico_electrico",
+    "movilidad_reducida",
+    "dieta_especial",
+    "discapacidad_sensorial",
+)
 LITROS_KIT_BASICO = 18
 RACIONES_KIT_BASICO = 24
 
@@ -135,21 +151,65 @@ def calcular_necesidades(hogar: Hogar, dias: int = DIAS_POR_DEFECTO) -> Necesida
     )
 
 
-def recomendar_kits(hogar: Hogar, necesidades: Necesidades) -> list[Recomendacion]:
+def leer_necesidades_especiales(datos: dict, hogar: Hogar) -> NecesidadesEspeciales:
+    """Lee el bloque opcional "¿Alguien en casa necesita…?" del formulario.
+
+    Args:
+        datos: Datos del formulario web (request.args o request.form).
+        hogar: Hogar ya validado, para comprobar los números.
+
+    Returns:
+        NecesidadesEspeciales: Las necesidades marcadas (todo False si ninguna).
+
+    Raises:
+        DatosHogarInvalidosError: si hay más personas con necesidad de
+            higiene menstrual que personas (sin contar bebés) en el hogar.
+    """
+    personas = _entero(datos, "personas_higiene_menstrual", 0)
+    maximo = hogar.personas - hogar.bebes
+    if not 0 <= personas <= maximo:
+        raise DatosHogarInvalidosError(
+            f"personas_higiene_menstrual fuera de rango: {personas}",
+            f"El número de personas que necesitan productos de higiene menstrual "
+            f"debe estar entre 0 y {maximo}.",
+        )
+    marcadas = {
+        casilla: str(datos.get(casilla, "")).lower() in ("si", "on", "1", "true")
+        for casilla in CASILLAS_ESPECIALES
+    }
+    return NecesidadesEspeciales(personas_higiene_menstrual=personas, **marcadas)
+
+
+def _kits_por_dias(unidades: int, dias: int) -> int:
+    """Kits individuales necesarios: uno por persona o mascota cada 3 días."""
+    return unidades * math.ceil(dias / DIAS_POR_KIT_INDIVIDUAL)
+
+
+def recomendar_kits(
+    hogar: Hogar,
+    necesidades: Necesidades,
+    especiales: NecesidadesEspeciales | None = None,
+) -> list[Recomendacion]:
     """Elige la combinación de kits que cubre las necesidades calculadas.
 
     1. Calcula cuántos "kits básicos" harían falta para cubrir el agua y
        las raciones, quedándose con el mayor de los dos números.
     2. Cada dos básicos se sustituyen por un Plus (más barato y ligero).
-    3. Añade un botiquín por cada 4 personas y un kit de apagón por hogar.
+    3. Añade un botiquín por cada 4 personas y un kit de apagón por hogar
+       (el solar si alguien depende de un equipo médico eléctrico).
+    4. Mejora HU-09: mochila infantil por niño y kits de bebé, mascota e
+       higiene íntima cuando hacen falta.
 
     Args:
         hogar: Composición del hogar.
         necesidades: Resultado de ``calcular_necesidades``.
+        especiales: Necesidades especiales marcadas (opcional).
 
     Returns:
         list[Recomendacion]: Kits recomendados con su cantidad y motivo.
     """
+    especiales = especiales or NecesidadesEspeciales()
+    dias = necesidades.dias
     unidades_basicas = max(
         math.ceil(necesidades.litros_agua / LITROS_KIT_BASICO),
         math.ceil(necesidades.raciones / RACIONES_KIT_BASICO),
@@ -157,21 +217,133 @@ def recomendar_kits(hogar: Hogar, necesidades: Necesidades) -> list[Recomendacio
     plus, basicos = divmod(unidades_basicas, 2)
     recomendaciones = []
     if plus:
-        recomendaciones.append(Recomendacion(
-            SKU_FAMILIAR_PLUS, plus,
-            "36 L de agua y 48 raciones por kit.",
-        ))
+        recomendaciones.append(
+            Recomendacion(
+                SKU_FAMILIAR_PLUS, plus, "36 L de agua y 48 raciones por kit."
+            )
+        )
     if basicos:
-        recomendaciones.append(Recomendacion(
-            SKU_FAMILIAR_BASICO, basicos,
-            "Completa el agua y las raciones que faltan.",
-        ))
-    motivo_botiquin = "Primeros auxilios para todo el hogar."
-    if hogar.ancianos or hogar.bebes:
-        motivo_botiquin += " Añade aparte la medicación habitual de cada persona."
+        recomendaciones.append(
+            Recomendacion(
+                SKU_FAMILIAR_BASICO,
+                basicos,
+                "Completa el agua y las raciones que faltan.",
+            )
+        )
     botiquines = math.ceil(hogar.personas / PERSONAS_POR_BOTIQUIN)
-    recomendaciones.append(Recomendacion(SKU_BOTIQUIN, botiquines, motivo_botiquin))
-    recomendaciones.append(Recomendacion(
-        SKU_BLACKOUT, 1, "Luz, radio y energía si se corta la electricidad.",
-    ))
+    recomendaciones.append(
+        Recomendacion(SKU_BOTIQUIN, botiquines, "Primeros auxilios para todo el hogar.")
+    )
+    if especiales.equipo_medico_electrico:
+        recomendaciones.append(
+            Recomendacion(
+                SKU_BLACKOUT_SOLAR,
+                1,
+                "Batería solar para el móvil y aparatos pequeños. No sustituye la "
+                "batería de respaldo del equipo médico.",
+            )
+        )
+    else:
+        recomendaciones.append(
+            Recomendacion(
+                SKU_BLACKOUT, 1, "Luz, radio y energía si se corta la electricidad."
+            )
+        )
+    if hogar.ninos:
+        recomendaciones.append(
+            Recomendacion(
+                SKU_GO_BAG_INFANTIL,
+                hogar.ninos,
+                "Una mochila ligera por niño, para que cada uno lleve lo suyo.",
+            )
+        )
+    if hogar.bebes:
+        recomendaciones.append(
+            Recomendacion(
+                SKU_BEBE,
+                _kits_por_dias(hogar.bebes, dias),
+                "Pañales, leche de fórmula y agua embotellada para prepararla.",
+            )
+        )
+    if hogar.mascotas:
+        recomendaciones.append(
+            Recomendacion(
+                SKU_MASCOTA,
+                _kits_por_dias(hogar.mascotas, dias),
+                "Comida, cuenco plegable y correa para cada mascota.",
+            )
+        )
+    if especiales.personas_higiene_menstrual:
+        recomendaciones.append(
+            Recomendacion(
+                SKU_HIGIENE_INTIMA,
+                especiales.personas_higiene_menstrual,
+                "Productos de higiene menstrual e íntima para un ciclo completo.",
+            )
+        )
     return recomendaciones
+
+
+def generar_consejos(
+    hogar: Hogar, especiales: NecesidadesEspeciales | None = None
+) -> list[str]:
+    """Consejos personalizados que no se resuelven comprando un kit.
+
+    Se muestran en el resultado de la calculadora y en la guía PDF.
+
+    Args:
+        hogar: Composición del hogar.
+        especiales: Necesidades especiales marcadas (opcional).
+
+    Returns:
+        list[str]: Consejos en lenguaje sencillo, del más urgente al menos.
+    """
+    especiales = especiales or NecesidadesEspeciales()
+    consejos = []
+    if especiales.equipo_medico_electrico:
+        consejos.append(
+            "Equipo médico eléctrico: informa a tu compañía eléctrica y a tu centro "
+            "de salud, ten cargada la batería de respaldo del aparato y acuerda "
+            "con tu médico qué hacer si el apagón dura más que la batería."
+        )
+    if especiales.medicacion_cronica or hogar.ancianos:
+        consejos.append(
+            "Medicación: guarda una reserva de al menos 7 días de cada tratamiento "
+            "y una copia de las recetas en una bolsa estanca."
+        )
+    if especiales.movilidad_reducida:
+        consejos.append(
+            "Movilidad reducida: decide ya quién ayudará a evacuar y por dónde. "
+            "Ten a mano bastón, andador o silla y una linterna junto a la cama."
+        )
+    if especiales.embarazo_lactancia:
+        consejos.append(
+            "Embarazo o lactancia: se necesita algo más de agua y comida. "
+            "Consulta a tu matrona y guarda tus suplementos y tu informe médico."
+        )
+    if especiales.dieta_especial:
+        consejos.append(
+            "Dieta especial (celiaquía, diabetes, alergias): revisa la etiqueta de "
+            "las raciones y añade alimentos aptos que conozcas."
+        )
+    if especiales.discapacidad_sensorial:
+        consejos.append(
+            "Discapacidad visual o auditiva: el silbato y la linterna de las "
+            "mochilas sirven para pedir ayuda; acuerda señales con tus vecinos."
+        )
+    if hogar.bebes:
+        consejos.append(
+            "Bebés: prepara los biberones solo con agua embotellada y guarda la "
+            "cartilla de vacunación con los documentos."
+        )
+    if hogar.mascotas:
+        consejos.append(
+            "Mascotas: no todos los albergues de emergencia admiten animales. "
+            "Ten pensado un lugar alternativo y una copia de su cartilla."
+        )
+    if hogar.ninos:
+        consejos.append(
+            "Niños: explícales el plan como un juego. La guía PDF incluye una "
+            "página para hacerlo juntos."
+        )
+    return consejos

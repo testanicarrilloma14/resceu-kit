@@ -38,6 +38,11 @@ def _paginar(bloques: list[tuple[str, str]]) -> list[list[tuple[str, int, str]]]
     """
     paginas, actual, y = [], [], Y_INICIAL
     for estilo, texto in bloques:
+        if estilo == "salto":  # empezar una página nueva
+            if actual:
+                paginas.append(actual)
+            actual, y = [], Y_INICIAL
+            continue
         _fuente, _tam, interlineado, antes, ancho = ESTILOS[estilo]
         prefijo = "[  ]  " if estilo == "casilla" else ""
         lineas = textwrap.wrap(texto, ancho) or [""]
@@ -73,7 +78,8 @@ def _contenido_pagina(
 def generar_pdf(bloques: list[tuple[str, str]], titulo: str) -> bytes:
     """Genera un PDF A4 a partir de una lista de bloques ``(estilo, texto)``.
 
-    Estilos disponibles: titulo, subtitulo, texto, casilla, nota.
+    Estilos disponibles: titulo, subtitulo, texto, casilla, nota y salto
+    (este último fuerza una página nueva).
 
     Args:
         bloques: Lista de pares (estilo, texto).
