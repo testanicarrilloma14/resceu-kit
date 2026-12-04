@@ -53,6 +53,11 @@ Aplicación web diseñada bajo las directivas europeas de protección civil (Inf
    python run.py
    ```
    Abre en el navegador: http://127.0.0.1:5000
+7. (Opcional, taller UD4) Calculadora de escritorio con Tkinter:
+   ```bash
+   python app_gui_resceu.py
+   ```
+   Usa la misma lógica que la web. En Linux puede hacer falta `sudo apt install python3-tk`.
 
 La base de datos `resceu_kit.db` y el catálogo de ejemplo se crean solos en el primer arranque. Si vienes de una versión anterior y aparece un aviso sobre la base de datos, borra `resceu_kit.db` y vuelve a arrancar.
 
@@ -66,9 +71,11 @@ La base de datos `resceu_kit.db` y el catálogo de ejemplo se crean solos en el 
 ## Calidad del código
 
 ```bash
-pytest -v --color=yes          # 93 pruebas, 100 % en verde
+pytest -v --color=yes          #  pruebas, 100 % en verde
 pytest --cov=app tests/        # cobertura
-black app/ tests/              # formato automático (PEP 8, línea de 88)
+black app/ escritorio/         Calculadora de escritorio Tkinter (presentador + ventana)
+app_gui_resceu.py   Lanzador de la versión de escritorio
+tests/              # formato automático (PEP 8, línea de 88)
 flake8 app/ --statistics       # cero errores
 ```
 
@@ -86,8 +93,10 @@ app/
 ├── database.py     Conexión y transacciones ACID
 ├── schema.sql      Tablas con restricciones CHECK
 └── logging_config.py
-tests/              93 pruebas pytest
-docs/               Documentación de cada día (01 a 08) y diagramas UML
+escritorio/         Calculadora de escritorio Tkinter (presentador + ventana)
+app_gui_resceu.py   Lanzador de la versión de escritorio
+tests/               pruebas pytest
+docs/               Documentación de cada día (01 a 09), diagramas UML y wireframes
 logs/               resceu_sistema.log
 scripts/            generar_env.py
 run.py              Punto de entrada
@@ -100,7 +109,7 @@ run.py              Punto de entrada
 | 1 | Ciclo de vida y Scrum | [`docs/01_ciclo_de_vida_scrum.md`](docs/01_ciclo_de_vida_scrum.md) · [`docs/02_tablero_kanban_backlog.md`](docs/02_tablero_kanban_backlog.md) |
 | 2 | Requisitos y trazabilidad | [`docs/03_ers_requisitos_trazabilidad.md`](docs/03_ers_requisitos_trazabilidad.md) |
 | 3 | UML | [`docs/04_modelado_uml.md`](docs/04_modelado_uml.md) |
-| 4 | Web y calculadora | La propia aplicación · [`docs/08_manual_de_usuario.md`](docs/08_manual_de_usuario.md) |
+| 4 | Interfaz gráfica y usabilidad | La propia aplicación · [`docs/09_interfaz_y_usabilidad.md`](docs/09_interfaz_y_usabilidad.md) · calculadora de escritorio `app_gui_resceu.py` |
 | 5 | Arquitectura y PEP 8 | [`docs/05_arquitectura_y_calidad.md`](docs/05_arquitectura_y_calidad.md) |
 | 6 | Testing | [`docs/06_plan_de_pruebas.md`](docs/06_plan_de_pruebas.md) |
 | 7 | Excepciones y logging | [`docs/07_excepciones_y_logging.md`](docs/07_excepciones_y_logging.md) |
@@ -133,7 +142,7 @@ Medición con Chrome → F12 → Lighthouse → Móvil (o pestaña Network → *
 | 2. Modelado UML (UD3) | 15 | Casos de uso con include/extend y 3 actores, clases con tipos y multiplicidades, secuencia del checkout con `alt`/`loop` (`docs/04`). |
 | 3. Web y calculadora (UD4) | 20 | Calculadora con resultado instantáneo, catálogo responsive, modo alto contraste sin recarga, checkout simulado y PDF. |
 | 4. Calidad y PEP 8 (UD5) | 15 | 3 capas desacopladas, type hints en todas las firmas, constantes y Enum, Black + Flake8. |
-| 5. Testing (UD6) | 15 | 93 pruebas en verde, fixtures en `conftest.py`, casos límite y excepciones. |
+| 5. Testing (UD6) | 15 |  pruebas en verde, fixtures en `conftest.py`, casos límite y excepciones. |
 | 6. Excepciones y logging (UD7) | 10 | Paquete `app/exceptions/`, `try/except/else/finally`, `logs/resceu_sistema.log` con 5 niveles. |
 | 7. Documentación (UD8) | 10 | Este README, docstrings Google en todas las funciones públicas y manual de usuario. |
 
