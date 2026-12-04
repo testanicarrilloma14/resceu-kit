@@ -11,6 +11,7 @@ from app.exceptions import (
     DatosContactoInvalidosError,
     LimiteAlertaExcedidoError,
     PagoRechazadoError,
+    PedidoDuplicadoError,
     StockError,
     StockInsuficienteError,
 )
@@ -92,6 +93,7 @@ def confirmar_pedido(
     dias: int = 3,
     alerta_activa: bool = False,
     limite_alerta: int = 2,
+    token_envio: str | None = None,
 ) -> str:
     """Verifica stock, cobra (simulado) y registra el pedido en UNA transacción.
 
@@ -114,6 +116,7 @@ def confirmar_pedido(
         dias: Días de autonomía (por defecto 3, es decir, 72 horas).
         alerta_activa: True si hay una Alerta Roja declarada.
         limite_alerta: Máximo de unidades por kit durante la Alerta Roja.
+        token_envio: Código único del formulario (evita pedidos duplicados).
 
     Returns:
         str: El código público del pedido (por ejemplo ``RK-8F3A2C1D``).
@@ -125,7 +128,12 @@ def confirmar_pedido(
         LimiteAlertaExcedidoError: si se superan las unidades por hogar.
         StockInsuficienteError: si alguna línea no tiene stock.
         PagoRechazadoError: si la pasarela simulada rechaza el cobro.
+        PedidoDuplicadoError: si ese formulario ya generó un pedido.
     """
+    if token_envio:
+        existente = pedido_repository.buscar_codigo_por_token(conexion, token_envio)
+        if existente:
+            raise PedidoDuplicadoError(existente)
     if not carrito:
         raise CarritoVacioError("Checkout con carrito vacío")
     validar_datos_envio(datos)
@@ -151,11 +159,23 @@ def confirmar_pedido(
                 hogar,
                 referencia_pago,
                 dias,
+                token_envio,
             )
             for kit_id, cantidad in carrito.items():
                 pedido_repository.insertar_linea(
                     conexion, pedido_id, kit_id, cantidad, kits[kit_id].precio_centimos
                 )
+    except sqlite3.IntegrityError as error:
+        # Dos envíos simultáneos del mismo formulario: la restricción UNIQUE
+        # de token_envio rechaza el segundo y el ROLLBACK devuelve el stock.
+        existente = token_envio and pedido_repository.buscar_codigo_por_token(
+            conexion, token_envio
+        )
+        if existente:
+            logger.warning("Envío duplicado bloqueado para el pedido %s", existente)
+            raise PedidoDuplicadoError(existente) from error
+        logger.error("Fallo de integridad en el checkout: %s", error, exc_info=True)
+        raise
     except (StockError, PagoRechazadoError) as error:
         # Errores de negocio esperados: se registran y se devuelven a la web.
         logger.warning("Checkout rechazado: %s", error)

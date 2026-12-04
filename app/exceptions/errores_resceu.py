@@ -106,6 +106,16 @@ class AlertaCatastrofeActivaError(StockError):
 
 
 # --- Checkout ------------------------------------------------------------
+class PedidoDuplicadoError(RescEUError):
+    """El mismo formulario de checkout se ha enviado dos veces."""
+
+    mensaje_usuario = "Tu pedido ya se había registrado. No se ha cobrado dos veces."
+
+    def __init__(self, codigo: str) -> None:
+        super().__init__(f"Envío duplicado del pedido {codigo}")
+        self.codigo = codigo
+
+
 class PagoRechazadoError(RescEUError):
     """La pasarela de pago (simulada) no acepta el cobro."""
 

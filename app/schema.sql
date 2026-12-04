@@ -48,6 +48,9 @@ CREATE TABLE IF NOT EXISTS pedidos (
     descuento_centimos INTEGER NOT NULL DEFAULT 0 CHECK (descuento_centimos >= 0),
     total_centimos     INTEGER NOT NULL CHECK (total_centimos >= 0),
     referencia_pago    TEXT    NOT NULL,
+    -- Código único de cada formulario de checkout: impide pedidos duplicados
+    -- si se pulsa "Confirmar" varias veces (capítulo 9.1 de la UD4).
+    token_envio        TEXT    UNIQUE,
     dias_autonomia     INTEGER NOT NULL DEFAULT 3,
     adultos            INTEGER NOT NULL DEFAULT 0,
     ninos              INTEGER NOT NULL DEFAULT 0,
