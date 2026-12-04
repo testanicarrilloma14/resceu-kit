@@ -17,7 +17,7 @@
       {% for linea in resumen.lineas %}
       <li class="linea">
         <div class="linea__info">
-          <h3>{{ linea.kit.nombre }}</h3>
+          <h3 class="con-icono">{{ icono(linea.kit.categoria_slug, "icono icono--pequeno") }}{{ linea.kit.nombre }}</h3>
           <p class="texto-suave">{{ linea.kit.precio_centimos|euros }} / unidad</p>
           {% if linea.supera_disponible %}
           <p class="texto-aviso">{{ icono("alerta", "icono icono--pequeno") }}Solo quedan {{ linea.kit.disponible }} unidades. Ajusta la cantidad.</p>

@@ -72,6 +72,7 @@ def calculadora_72h() -> ResponseReturnValue:
         "calculadora.html", **contexto, valores=request.args,
         dias_minimo=calculadora.DIAS_MINIMO, dias_maximo=calculadora.DIAS_MAXIMO,
         dias_defecto=calculadora.DIAS_POR_DEFECTO,
+        dias_recomendados=calculadora.DIAS_RECOMENDADOS_UE,
     )
 
 
@@ -144,3 +145,13 @@ def accesibilidad() -> ResponseReturnValue:
         ResponseReturnValue: La página HTML (o una redirección).
     """
     return render_template("accesibilidad.html")
+
+
+@bp.get("/ayuda")
+def ayuda() -> ResponseReturnValue:
+    """Ayuda y preguntas frecuentes (heurística 10 de Nielsen).
+
+    Returns:
+        ResponseReturnValue: La página HTML.
+    """
+    return render_template("ayuda.html")

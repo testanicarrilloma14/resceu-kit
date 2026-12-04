@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block titulo %}Ayuda{% endblock %}
+{% block contenido %}
+<section class="estrecho" aria-labelledby="titulo-ayuda">
+  <h1 id="titulo-ayuda">Ayuda y preguntas frecuentes</h1>
+  <p class="entradilla">Respuestas cortas para usar la web y para saber qué hacer si llega una emergencia. Ante un peligro inmediato, llama al <a href="tel:112">112</a>.</p>
+
+  <h2>Las primeras 72 horas de una emergencia</h2>
+  <ol class="linea-tiempo">
+    <li><strong>Primera hora</strong>Ponte a salvo, comprueba que tu familia está bien y llama al 112 si hay heridos. Escucha la radio o los avisos oficiales.</li>
+    <li><strong>Primer día</strong>Usa el agua y la comida del kit, no las de la nevera si no hay luz. Ahorra batería del móvil y usa el teléfono solo para lo urgente.</li>
+    <li><strong>Del segundo al tercer día</strong>Sigue las instrucciones de las autoridades. Si te piden evacuar, coge la mochila y la guía en papel y ve al punto de encuentro.</li>
+  </ol>
+
+  <h2>Preguntas frecuentes</h2>
+  <div class="faq">
+    <details>
+      <summary>¿Cuánta agua y comida necesito?</summary>
+      <p>3 litros de agua y 2.000 kcal por persona y día, como recomienda Protección Civil. La <a href="{{ url_for('publico.calculadora_72h') }}">calculadora</a> lo hace por ti para los días que elijas.</p>
+    </details>
+    <details>
+      <summary>¿Por qué 72 horas?</summary>
+      <p>Es el tiempo que la Unión Europea recomienda que un hogar pueda arreglárselas solo mientras llega la ayuda. Puedes prepararte para más días si quieres.</p>
+    </details>
+    <details>
+      <summary>¿Qué pasa con mis datos?</summary>
+      <p>Tu nombre, correo, teléfono y dirección se guardan cifrados y solo se usan para entregar el pedido. Las necesidades de salud que marques en la calculadora no se guardan.</p>
+    </details>
+    <details>
+      <summary>¿Se cobra de verdad?</summary>
+      <p>No. Es un proyecto formativo y el pago está simulado. Si pulsas "Confirmar" dos veces, solo se registra un pedido.</p>
+    </details>
+    <details>
+      <summary>¿Qué es la Alerta Roja?</summary>
+      <p>Cuando Protección Civil declara una emergencia, los kits médicos se reservan para sus envíos y cada hogar puede comprar como máximo 2 unidades de cada kit, para que haya para todos.</p>
+    </details>
+    <details>
+      <summary>No veo bien la pantalla o es de noche</summary>
+      <p>Usa los botones <strong>A+ Texto grande</strong> y <strong>Alto contraste</strong> de la cabecera. Se recuerdan para tus próximas visitas.</p>
+    </details>
+    <details>
+      <summary>¿Cada cuánto reviso el kit?</summary>
+      <p>Cada 6 meses: caducidad del agua y la comida, pilas y medicación. La guía PDF te indica la fecha de la próxima revisión.</p>
+    </details>
+  </div>
+</section>
+{% endblock %}

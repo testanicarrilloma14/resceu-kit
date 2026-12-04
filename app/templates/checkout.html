@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "macros.html" import campo_texto %}
+{% from "macros.html" import campo_texto, icono %}
 {% block titulo %}{% if errores %}Error: {% endif %}Datos de envío{% endblock %}
 {% block contenido %}
 <h1>Datos de envío</h1>
@@ -17,8 +17,10 @@
 {% endif %}
 
 <div class="dos-columnas dos-columnas--carrito">
-  <form class="tarjeta" method="post" action="{{ url_for('compra.checkout') }}" novalidate>
+  <form class="tarjeta" method="post" action="{{ url_for('compra.checkout') }}" novalidate
+        data-procesando="Procesando tu pedido…" data-validar>
     <input type="hidden" name="csrf" value="{{ csrf_token }}">
+    <input type="hidden" name="token_envio" value="{{ token_envio }}">
     {{ campo_texto("nombre", "Nombre y apellidos", errores, datos, autocompletar="name") }}
     {{ campo_texto("email", "Correo electrónico", errores, datos, tipo="email", autocompletar="email",
                    pista="Te enviaremos el seguimiento del pedido.") }}
@@ -43,13 +45,14 @@
     </div>
 
     <button type="submit" class="boton boton--principal boton--ancho">Confirmar pedido</button>
+    <p class="salida"><a href="{{ url_for('publico.catalogo') }}">Cancelar y volver al catálogo</a> <span class="texto-suave">(tu carrito se guarda)</span></p>
   </form>
 
   <aside class="tarjeta resumen" aria-labelledby="titulo-resumen">
     <h2 id="titulo-resumen">Tu pedido</h2>
     <ul class="resumen__lineas">
       {% for linea in resumen.lineas %}
-      <li><span>{{ linea.cantidad }} × {{ linea.kit.nombre }}</span><span>{{ linea.subtotal_centimos|euros }}</span></li>
+      <li><span class="con-icono">{{ icono(linea.kit.categoria_slug, "icono icono--pequeno") }}{{ linea.cantidad }} × {{ linea.kit.nombre }}</span><span>{{ linea.subtotal_centimos|euros }}</span></li>
       {% endfor %}
     </ul>
     <dl>
