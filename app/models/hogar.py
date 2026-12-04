@@ -1,4 +1,5 @@
 """Modelos de la calculadora de necesidades de 72 horas (RF-01)."""
+
 from dataclasses import asdict, dataclass
 
 

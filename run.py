@@ -5,6 +5,7 @@ Uso:
 
 Después abre http://127.0.0.1:5000 en el navegador.
 """
+
 import os
 
 from app import create_app

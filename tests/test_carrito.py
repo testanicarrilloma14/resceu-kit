@@ -1,4 +1,5 @@
 """Tests del carrito (RF-03)."""
+
 import pytest
 
 from app.exceptions import (
@@ -51,7 +52,7 @@ def test_recomendacion_con_stock_agotado_avisa(conexion):
     kits = kit_repository.obtener_kits_por_sku(conexion, ["GOB-INF", "MED-BOT"])
     recomendaciones = [Recomendacion("GOB-INF", 1, ""), Recomendacion("MED-BOT", 1, "")]
     carrito, avisos = carrito_service.anadir_recomendacion({}, recomendaciones, kits)
-    assert carrito == {kits["MED-BOT"].id: 1}       # el agotado no entra
+    assert carrito == {kits["MED-BOT"].id: 1}  # el agotado no entra
     assert len(avisos) == 1 and "Infantil" in avisos[0]
 
 

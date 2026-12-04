@@ -3,6 +3,7 @@
 Todas las clases están en ``errores_resceu.py``. Aquí se reexportan para
 poder escribir ``from app.exceptions import StockInsuficienteError``.
 """
+
 from app.exceptions.errores_resceu import (
     RescEUError,
     ConfiguracionError,

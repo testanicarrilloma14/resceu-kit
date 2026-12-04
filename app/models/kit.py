@@ -1,4 +1,5 @@
 """Modelos del catálogo: categorías, kits y elementos de cada kit."""
+
 from dataclasses import dataclass
 from enum import Enum
 

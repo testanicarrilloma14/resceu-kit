@@ -4,6 +4,7 @@ Cada operación se hace en una transacción y deja dos rastros:
 una fila en la tabla ``auditoria`` (visible en el panel) y una línea en el
 archivo de log.
 """
+
 import logging
 import sqlite3
 from collections.abc import Callable
@@ -18,6 +19,7 @@ logger = logging.getLogger(__name__)
 
 CLAVE_ALERTA = "alerta_roja"
 CLAVE_ZONA = "alerta_zona"
+LONGITUD_MAXIMA_ZONA = 80  # caracteres del nombre de la zona afectada
 
 
 def ejecutar_operacion_stock(
@@ -102,8 +104,12 @@ def despachar(
         usuario: Nombre de usuario del personal autorizado.
     """
     ejecutar_operacion_stock(
-        conexion, kit_repository.despachar_stock_bloqueado, "ENVIO_EMERGENCIA",
-        kit_id, cantidad, usuario,
+        conexion,
+        kit_repository.despachar_stock_bloqueado,
+        "ENVIO_EMERGENCIA",
+        kit_id,
+        cantidad,
+        usuario,
     )
 
 
@@ -142,7 +148,7 @@ def cambiar_alerta(
         zona: Zona afectada por la emergencia (texto libre).
         usuario: Nombre de usuario del personal autorizado.
     """
-    zona = zona.strip()[:80]
+    zona = zona.strip()[:LONGITUD_MAXIMA_ZONA]
     with transaccion(conexion):
         admin_repository.guardar_ajuste(conexion, CLAVE_ALERTA, "1" if activar else "0")
         admin_repository.guardar_ajuste(conexion, CLAVE_ZONA, zona if activar else "")

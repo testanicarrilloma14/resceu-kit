@@ -1,4 +1,5 @@
 """Tests de cifrado, contraseñas y del bloqueo de Protección Civil (RF-04)."""
+
 import secrets
 
 import pytest
@@ -52,7 +53,7 @@ def test_autenticar_usuario_inexistente(conexion):
 
 
 def test_bloquear_liberar_y_despachar(conexion):
-    kit_id = id_por_sku(conexion, "FAM-72-B")             # stock 40
+    kit_id = id_por_sku(conexion, "FAM-72-B")  # stock 40
     pc.bloquear(conexion, kit_id, 10, "admin")
     assert stock(conexion, kit_id) == (40, 10)
     pc.liberar(conexion, kit_id, 4, "admin")
@@ -65,7 +66,7 @@ def test_bloquear_liberar_y_despachar(conexion):
 
 
 def test_no_se_puede_bloquear_mas_que_el_stock_libre(conexion):
-    kit_id = id_por_sku(conexion, "BLK-SOL")             # stock 4
+    kit_id = id_por_sku(conexion, "BLK-SOL")  # stock 4
     with pytest.raises(BloqueoInvalidoError):
         pc.bloquear(conexion, kit_id, 5, "admin")
     assert stock(conexion, kit_id) == (4, 0)
@@ -96,7 +97,7 @@ def test_rol_sin_permiso_lanza_excepcion():
 
 
 def test_almacen_repone_stock_y_queda_auditado(conexion):
-    kit_id = id_por_sku(conexion, "GOB-INF")              # agotado
+    kit_id = id_por_sku(conexion, "GOB-INF")  # agotado
     almacen_service.reponer(conexion, kit_id, 15, "almacen")
     assert stock(conexion, kit_id) == (15, 0)
     fila = conexion.execute("SELECT accion, usuario FROM auditoria").fetchone()

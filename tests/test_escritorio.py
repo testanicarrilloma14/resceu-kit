@@ -1,4 +1,5 @@
 """Pruebas del presentador de escritorio (sin abrir ventanas)."""
+
 from escritorio.presentador import calcular_desde_formulario
 
 

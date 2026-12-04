@@ -7,6 +7,7 @@ desglose que aparece en el resumen del pedido.
 Todo se calcula en céntimos (números enteros) para no arrastrar errores de
 redondeo de los decimales.
 """
+
 from dataclasses import dataclass
 
 TIPO_IVA_PORCENTAJE = 21

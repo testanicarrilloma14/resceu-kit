@@ -1,4 +1,5 @@
 """Tests del checkout ACID (RF-03, RNF-03) y del cifrado (RNF-04)."""
+
 from dataclasses import replace
 
 import pytest
@@ -37,7 +38,7 @@ def test_pedido_descuenta_stock_y_guarda_lineas(conexion, cifrador, datos_envio,
 
 
 def test_rechazo_pedido_sin_stock(conexion, cifrador, datos_envio, hogar):
-    kit_id = id_por_sku(conexion, "BLK-SOL")          # solo hay 4
+    kit_id = id_por_sku(conexion, "BLK-SOL")  # solo hay 4
     with pytest.raises(StockInsuficienteError):
         pedido_service.confirmar_pedido(
             conexion, {kit_id: 5}, datos_envio, hogar, cifrador
@@ -56,7 +57,7 @@ def test_atomicidad_si_falla_la_segunda_linea_no_se_descuenta_la_primera(
         pedido_service.confirmar_pedido(
             conexion, {primero: 3, segundo: 99}, datos_envio, hogar, cifrador
         )
-    assert stock(conexion, primero) == stock_primero   # ROLLBACK
+    assert stock(conexion, primero) == stock_primero  # ROLLBACK
 
 
 def test_no_se_vende_el_stock_bloqueado(conexion, cifrador, datos_envio, hogar):
@@ -74,12 +75,21 @@ def test_carrito_vacio(conexion, cifrador, datos_envio, hogar):
 
 
 def test_datos_envio_invalidos_devuelve_todos_los_errores():
-    datos = DatosEnvio(nombre="", email="no-es-email", telefono="12",
-                       direccion="corta", acepta_privacidad=False)
+    datos = DatosEnvio(
+        nombre="",
+        email="no-es-email",
+        telefono="12",
+        direccion="corta",
+        acepta_privacidad=False,
+    )
     with pytest.raises(DatosContactoInvalidosError) as error:
         pedido_service.validar_datos_envio(datos)
     assert set(error.value.errores) == {
-        "nombre", "email", "telefono", "direccion", "acepta_privacidad"
+        "nombre",
+        "email",
+        "telefono",
+        "direccion",
+        "acepta_privacidad",
     }
 
 
@@ -98,20 +108,25 @@ def test_alerta_roja_limita_unidades_por_hogar(conexion, cifrador, datos_envio, 
     kit_id = id_por_sku(conexion, "BLK-BAS")
     with pytest.raises(LimiteAlertaExcedidoError):
         pedido_service.confirmar_pedido(
-            conexion, {kit_id: 3}, datos_envio, hogar, cifrador,
-            alerta_activa=True, limite_alerta=2,
+            conexion,
+            {kit_id: 3},
+            datos_envio,
+            hogar,
+            cifrador,
+            alerta_activa=True,
+            limite_alerta=2,
         )
 
 
 def test_pedido_con_descuento_familia_numerosa(conexion, cifrador, datos_envio, hogar):
-    kit_id = id_por_sku(conexion, "FAM-72-B")              # 89,90 €
+    kit_id = id_por_sku(conexion, "FAM-72-B")  # 89,90 €
     datos = replace(datos_envio, familia_numerosa=True)
     codigo = pedido_service.confirmar_pedido(
         conexion, {kit_id: 1}, datos, hogar, cifrador
     )
     pedido = leer_pedido(conexion, codigo)
     assert pedido["subtotal_centimos"] == 8990
-    assert pedido["descuento_centimos"] == 1349             # 15 % redondeado
+    assert pedido["descuento_centimos"] == 1349  # 15 % redondeado
     assert pedido["total_centimos"] == 8990 - 1349
 
 

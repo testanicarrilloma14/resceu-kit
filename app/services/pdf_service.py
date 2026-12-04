@@ -8,19 +8,21 @@ Un PDF es un archivo de texto con una estructura fija:
 Usamos las fuentes Helvetica que todo lector de PDF trae de serie, con la
 codificación WinAnsi (cp1252), que incluye tildes, la ñ y el símbolo €.
 """
+
 import textwrap
 
-ANCHO_PAGINA, ALTO_PAGINA = 595, 842       # A4 en puntos
+ANCHO_PAGINA, ALTO_PAGINA = 595, 842  # A4 en puntos
 MARGEN = 56
+PRIMER_OBJETO_PAGINA = 5  # 1 catálogo, 2 páginas, 3-4 fuentes
 Y_INICIAL = ALTO_PAGINA - MARGEN
 
 # estilo: (fuente, tamaño, interlineado, espacio antes, caracteres por línea)
 ESTILOS = {
-    "titulo":    ("F2", 20, 26, 0, 48),
+    "titulo": ("F2", 20, 26, 0, 48),
     "subtitulo": ("F2", 13, 18, 12, 70),
-    "texto":     ("F1", 10.5, 15, 0, 92),
-    "casilla":   ("F1", 10.5, 15, 0, 86),
-    "nota":      ("F1", 9, 13, 4, 105),
+    "texto": ("F1", 10.5, 15, 0, 92),
+    "casilla": ("F1", 10.5, 15, 0, 86),
+    "nota": ("F1", 9, 13, 4, 105),
 }
 
 
@@ -68,7 +70,8 @@ def _contenido_pagina(
         partes.append(
             b"BT /%s %s Tf %d %d Td ("
             % (fuente.encode(), str(tamano).encode(), MARGEN, y)
-            + _escapar(texto) + b") Tj ET"
+            + _escapar(texto)
+            + b") Tj ET"
         )
     pie = f"rescEU-Kit · Guía de resiliencia familiar · Página {numero} de {total}"
     partes.append(b"BT /F1 8 Tf %d 30 Td (" % MARGEN + _escapar(pie) + b") Tj ET")
@@ -90,7 +93,7 @@ def generar_pdf(bloques: list[tuple[str, str]], titulo: str) -> bytes:
     """
     paginas = _paginar(bloques)
     total = len(paginas)
-    primer_objeto_pagina = 5
+    primer_objeto_pagina = PRIMER_OBJETO_PAGINA
     objetos: list[bytes] = [
         b"<< /Type /Catalog /Pages 2 0 R /Lang (es-ES) >>",
         b"",  # el objeto 2 (Pages) se rellena cuando sabemos los ids de página

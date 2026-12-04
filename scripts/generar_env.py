@@ -3,6 +3,7 @@
 Uso:  python scripts/generar_env.py
 No sobrescribe un .env existente (perderías el acceso a los datos cifrados).
 """
+
 import getpass
 import secrets
 import sys

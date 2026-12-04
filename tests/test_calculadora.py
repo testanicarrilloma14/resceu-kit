@@ -1,4 +1,5 @@
 """Tests de la calculadora de necesidades (RF-01, HU-01)."""
+
 import pytest
 
 from app.exceptions import DatosHogarInvalidosError
@@ -33,12 +34,15 @@ def test_las_mascotas_suman_agua_pero_no_comida():
     assert necesidades.kcal_totales == 6000
 
 
-@pytest.mark.parametrize("hogar_invalido", [
-    Hogar(),                       # nadie en casa
-    Hogar(adultos=-1),             # negativo
-    Hogar(adultos=21),             # por encima del máximo
-    Hogar(adultos=0, mascotas=3),  # solo mascotas
-])
+@pytest.mark.parametrize(
+    "hogar_invalido",
+    [
+        Hogar(),  # nadie en casa
+        Hogar(adultos=-1),  # negativo
+        Hogar(adultos=21),  # por encima del máximo
+        Hogar(adultos=0, mascotas=3),  # solo mascotas
+    ],
+)
 def test_hogar_invalido_lanza_excepcion(hogar_invalido):
     with pytest.raises(DatosHogarInvalidosError):
         calculadora.calcular_necesidades(hogar_invalido)
@@ -99,7 +103,6 @@ def test_recomendacion_cubre_siempre_las_necesidades():
             assert basicos * 24 + plus * 48 >= necesidades.raciones
 
 
-
 # --- Mejora HU-09: necesidades especiales ---------------------------------
 def _por_sku(hogar, dias=3, especiales=None):
     necesidades = calculadora.calcular_necesidades(hogar, dias)
@@ -118,8 +121,8 @@ def test_equipo_medico_electrico_recomienda_blackout_solar():
 
 def test_bebes_y_mascotas_un_kit_cada_3_dias():
     por_sku = _por_sku(Hogar(adultos=2, bebes=1, mascotas=2), dias=7)
-    assert por_sku[calculadora.SKU_BEBE] == 3          # 1 bebé x 3 periodos
-    assert por_sku[calculadora.SKU_MASCOTA] == 6       # 2 mascotas x 3 periodos
+    assert por_sku[calculadora.SKU_BEBE] == 3  # 1 bebé x 3 periodos
+    assert por_sku[calculadora.SKU_MASCOTA] == 6  # 2 mascotas x 3 periodos
 
 
 def test_higiene_menstrual_un_kit_por_persona():

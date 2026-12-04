@@ -1,10 +1,19 @@
 """Carrito, checkout y confirmación con guía PDF (RF-03, RF-05)."""
+
 import secrets
 import sqlite3
+from http import HTTPStatus
 
 from flask import (
-    Blueprint, abort, current_app, flash, redirect, render_template, request,
-    session, url_for,
+    Blueprint,
+    abort,
+    current_app,
+    flash,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
 )
 
 from app.database import obtener_conexion
@@ -17,6 +26,8 @@ from app.services import proteccion_civil_service
 from flask.typing import ResponseReturnValue
 
 bp = Blueprint("compra", __name__)
+MAX_PEDIDOS_EN_SESION = 10  # códigos de pedido que se recuerdan en la sesión
+BYTES_TOKEN_ENVIO = 16  # aleatoriedad del token contra el doble envío
 
 
 def _carrito() -> dict[int, int]:
@@ -31,7 +42,7 @@ def _kit_del_formulario() -> Kit:
     try:
         kit_id = int(request.form.get("kit_id", ""))
     except ValueError:
-        abort(400)
+        abort(HTTPStatus.BAD_REQUEST)
     return kit_repository.obtener_kit(obtener_conexion(), kit_id)
 
 
@@ -71,16 +82,18 @@ def anadir() -> ResponseReturnValue:
         ResponseReturnValue: Redirección a la página anterior.
     """
     kit = _kit_del_formulario()
-    _guardar(carrito_service.anadir(
-        _carrito(), kit, request.form.get("cantidad", "1"), _alerta()
-    ))
+    _guardar(
+        carrito_service.anadir(
+            _carrito(), kit, request.form.get("cantidad", "1"), _alerta()
+        )
+    )
     flash(f"Añadido al carrito: {kit.nombre}.", "exito")
     return redirect(_destino_seguro(request.form.get("volver")))
 
 
 @bp.post("/carrito/recomendado")
 def anadir_recomendado() -> ResponseReturnValue:
-    """"Un solo clic": mete en el carrito todo lo que recomendó la calculadora.
+    """ "Un solo clic": mete en el carrito todo lo que recomendó la calculadora.
 
     Returns:
         ResponseReturnValue: Redirección al carrito.
@@ -114,9 +127,11 @@ def actualizar() -> ResponseReturnValue:
         ResponseReturnValue: Redirección al carrito.
     """
     kit = _kit_del_formulario()
-    _guardar(carrito_service.actualizar(
-        _carrito(), kit, request.form.get("cantidad", ""), _alerta()
-    ))
+    _guardar(
+        carrito_service.actualizar(
+            _carrito(), kit, request.form.get("cantidad", ""), _alerta()
+        )
+    )
     flash(f"Cantidad actualizada: {kit.nombre}.", "exito")
     return redirect(url_for("compra.ver_carrito"))
 
@@ -152,14 +167,19 @@ def checkout() -> ResponseReturnValue:
     errores, datos = {}, request.form
     if request.method == "POST":
         envio = DatosEnvio(
-            nombre=datos.get("nombre", ""), email=datos.get("email", ""),
-            telefono=datos.get("telefono", ""), direccion=datos.get("direccion", ""),
+            nombre=datos.get("nombre", ""),
+            email=datos.get("email", ""),
+            telefono=datos.get("telefono", ""),
+            direccion=datos.get("direccion", ""),
             acepta_privacidad=datos.get("acepta_privacidad") == "si",
             familia_numerosa=datos.get("familia_numerosa") == "si",
         )
         try:
             codigo = pedido_service.confirmar_pedido(
-                conexion, carrito, envio, _hogar_de_sesion(),
+                conexion,
+                carrito,
+                envio,
+                _hogar_de_sesion(),
                 current_app.extensions["cifrador"],
                 dias=session.get("dias", calculadora.DIAS_POR_DEFECTO),
                 alerta_activa=_alerta(),
@@ -171,20 +191,24 @@ def checkout() -> ResponseReturnValue:
         except PedidoDuplicadoError as duplicado:
             # Segundo clic en "Confirmar": se muestra el pedido que ya existe.
             session.pop("carrito", None)
-            session["pedidos"] = [*session.get("pedidos", []), duplicado.codigo][-10:]
+            session["pedidos"] = [*session.get("pedidos", []), duplicado.codigo][
+                -MAX_PEDIDOS_EN_SESION:
+            ]
             flash(duplicado.mensaje_usuario, "aviso")
             return redirect(url_for("compra.confirmacion", codigo=duplicado.codigo))
         else:
             session.pop("carrito", None)
             session.pop("token_envio", None)
-            session["pedidos"] = [*session.get("pedidos", []), codigo][-10:]
+            session["pedidos"] = [*session.get("pedidos", []), codigo][
+                -MAX_PEDIDOS_EN_SESION:
+            ]
             return redirect(url_for("compra.confirmacion", codigo=codigo))
     totales = precios.calcular_totales(
         resumen.total_centimos, datos.get("familia_numerosa") == "si"
     )
     # Un código nuevo por cada pedido que se empieza (no por cada recarga).
     if "token_envio" not in session:
-        session["token_envio"] = secrets.token_urlsafe(16)
+        session["token_envio"] = secrets.token_urlsafe(BYTES_TOKEN_ENVIO)
     return render_template(
         "checkout.html",
         resumen=resumen,
@@ -192,16 +216,16 @@ def checkout() -> ResponseReturnValue:
         datos=datos,
         totales=totales,
         token_envio=session["token_envio"],
-    ), (422 if errores else 200)
+    ), (HTTPStatus.UNPROCESSABLE_ENTITY if errores else HTTPStatus.OK)
 
 
 def _pedido_propio(codigo: str) -> sqlite3.Row:
     """Solo quien hizo el pedido (en esta sesión) puede verlo."""
     if codigo not in session.get("pedidos", []):
-        abort(404)
+        abort(HTTPStatus.NOT_FOUND)
     pedido = pedido_repository.obtener_pedido(obtener_conexion(), codigo)
     if pedido is None:
-        abort(404)
+        abort(HTTPStatus.NOT_FOUND)
     return pedido
 
 
@@ -245,7 +269,12 @@ def guia_pdf(codigo: str) -> ResponseReturnValue:
     contenido = guia_service.construir_guia(
         pedido, lineas, hogar, pedido["dias_autonomia"], especiales=especiales
     )
-    return contenido, 200, {
-        "Content-Type": "application/pdf",
-        "Content-Disposition": f'attachment; filename="guia-resiliencia-{codigo}.pdf"',
-    }
+    nombre_archivo = f"guia-resiliencia-{codigo}.pdf"
+    return (
+        contenido,
+        HTTPStatus.OK,
+        {
+            "Content-Type": "application/pdf",
+            "Content-Disposition": f'attachment; filename="{nombre_archivo}"',
+        },
+    )

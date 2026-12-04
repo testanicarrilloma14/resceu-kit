@@ -1,4 +1,5 @@
 """Tests de integración: la web completa vista desde un navegador simulado."""
+
 import re
 import sqlite3
 from pathlib import Path
@@ -9,7 +10,7 @@ from tests.conftest import token_csrf
 def test_portada_es_accesible(cliente):
     html = cliente.get("/").get_data(as_text=True)
     assert '<html lang="es"' in html
-    assert 'href="#contenido"' in html                     # saltar al contenido
+    assert 'href="#contenido"' in html  # saltar al contenido
     assert "Content-Security-Policy" in cliente.get("/").headers
 
 
@@ -42,11 +43,17 @@ def test_compra_completa_de_principio_a_fin(cliente, app):
     cliente.post("/carrito/recomendado", data={"csrf": csrf, "adultos": 2, "ninos": 2})
     assert "Tu carrito" in cliente.get("/carrito").get_data(as_text=True)
 
-    respuesta = cliente.post("/checkout", data={
-        "csrf": csrf, "nombre": "Ana Ruiz", "email": "ana@correo.es",
-        "telefono": "611222333", "direccion": "Calle Sol 5, 28001 Madrid",
-        "acepta_privacidad": "si",
-    })
+    respuesta = cliente.post(
+        "/checkout",
+        data={
+            "csrf": csrf,
+            "nombre": "Ana Ruiz",
+            "email": "ana@correo.es",
+            "telefono": "611222333",
+            "direccion": "Calle Sol 5, 28001 Madrid",
+            "acepta_privacidad": "si",
+        },
+    )
     assert respuesta.status_code == 302
     destino = respuesta.headers["Location"]
     codigo = re.search(r"/pedido/(RK-[0-9A-F]+)", destino).group(1)
@@ -85,9 +92,14 @@ def test_panel_exige_login(cliente):
 
 
 def test_login_incorrecto(cliente):
-    respuesta = cliente.post("/admin/login", data={
-        "csrf": token_csrf(cliente), "usuario": "admin", "password": "mala",
-    })
+    respuesta = cliente.post(
+        "/admin/login",
+        data={
+            "csrf": token_csrf(cliente),
+            "usuario": "admin",
+            "password": "mala",
+        },
+    )
     assert respuesta.status_code == 401
 
 
@@ -97,9 +109,14 @@ def _csrf_de_sesion(cliente) -> str:
 
 
 def test_alerta_roja_aparece_en_toda_la_web(cliente_admin):
-    cliente_admin.post("/admin/alerta", data={
-        "csrf": _csrf_de_sesion(cliente_admin), "activar": "1", "zona": "Valencia",
-    })
+    cliente_admin.post(
+        "/admin/alerta",
+        data={
+            "csrf": _csrf_de_sesion(cliente_admin),
+            "activar": "1",
+            "zona": "Valencia",
+        },
+    )
     html = cliente_admin.get("/catalogo?categoria=medico").get_data(as_text=True)
     assert "Alerta Roja declarada: Valencia" in html
     assert "Reservado por Alerta Roja" in html
@@ -107,9 +124,13 @@ def test_alerta_roja_aparece_en_toda_la_web(cliente_admin):
 
 
 def test_almacen_no_puede_activar_la_alerta(cliente_almacen):
-    respuesta = cliente_almacen.post("/admin/alerta", data={
-        "csrf": _csrf_de_sesion(cliente_almacen), "activar": "1",
-    })
+    respuesta = cliente_almacen.post(
+        "/admin/alerta",
+        data={
+            "csrf": _csrf_de_sesion(cliente_almacen),
+            "activar": "1",
+        },
+    )
     assert respuesta.status_code == 302
     html = cliente_almacen.get("/catalogo").get_data(as_text=True)
     assert "Alerta Roja declarada" not in html
@@ -129,7 +150,6 @@ def test_contraste_wcag_accesible(cliente):
     assert 'aria-pressed="true"' in html
 
 
-
 # --- Mejora HU-09 ----------------------------------------------------------
 def test_calculadora_muestra_consejos_y_aviso_de_privacidad(cliente):
     url = "/calculadora?adultos=1&ancianos=1&equipo_medico_electrico=si"
@@ -142,15 +162,27 @@ def test_calculadora_muestra_consejos_y_aviso_de_privacidad(cliente):
 def test_datos_de_salud_no_se_guardan_en_la_base_de_datos(cliente, app):
     """RGPD art. 9: las necesidades especiales solo viven en la sesión."""
     csrf = token_csrf(cliente)
-    cliente.post("/carrito/recomendado", data={
-        "csrf": csrf, "adultos": 2, "dias": 3,
-        "medicacion_cronica": "si", "equipo_medico_electrico": "si",
-    })
-    cliente.post("/checkout", data={
-        "csrf": csrf, "nombre": "Ana Ruiz", "email": "ana@correo.es",
-        "telefono": "611222333", "direccion": "Calle Sol 5, 28001 Madrid",
-        "acepta_privacidad": "si",
-    })
+    cliente.post(
+        "/carrito/recomendado",
+        data={
+            "csrf": csrf,
+            "adultos": 2,
+            "dias": 3,
+            "medicacion_cronica": "si",
+            "equipo_medico_electrico": "si",
+        },
+    )
+    cliente.post(
+        "/checkout",
+        data={
+            "csrf": csrf,
+            "nombre": "Ana Ruiz",
+            "email": "ana@correo.es",
+            "telefono": "611222333",
+            "direccion": "Calle Sol 5, 28001 Madrid",
+            "acepta_privacidad": "si",
+        },
+    )
     with cliente.session_transaction() as sesion:
         assert sesion["especiales"]["medicacion_cronica"] is True
     conexion = sqlite3.connect(app.config["DATABASE"])
@@ -161,14 +193,27 @@ def test_datos_de_salud_no_se_guardan_en_la_base_de_datos(cliente, app):
 
 def test_guia_pdf_incluye_consejos_y_pagina_para_ninos(cliente):
     csrf = token_csrf(cliente)
-    cliente.post("/carrito/recomendado", data={
-        "csrf": csrf, "adultos": 1, "ninos": 1, "dias": 3, "dieta_especial": "si",
-    })
-    respuesta = cliente.post("/checkout", data={
-        "csrf": csrf, "nombre": "Ana Ruiz", "email": "ana@correo.es",
-        "telefono": "611222333", "direccion": "Calle Sol 5, 28001 Madrid",
-        "acepta_privacidad": "si",
-    })
+    cliente.post(
+        "/carrito/recomendado",
+        data={
+            "csrf": csrf,
+            "adultos": 1,
+            "ninos": 1,
+            "dias": 3,
+            "dieta_especial": "si",
+        },
+    )
+    respuesta = cliente.post(
+        "/checkout",
+        data={
+            "csrf": csrf,
+            "nombre": "Ana Ruiz",
+            "email": "ana@correo.es",
+            "telefono": "611222333",
+            "direccion": "Calle Sol 5, 28001 Madrid",
+            "acepta_privacidad": "si",
+        },
+    )
     destino = respuesta.headers["Location"]
     codigo = re.search(r"/pedido/(RK-[0-9A-F]+)", destino).group(1)
     pdf = cliente.get(f"/pedido/{codigo}/guia.pdf").data
@@ -186,11 +231,18 @@ def test_texto_grande_se_recuerda(cliente):
 
 # --- UD4: heurísticas de Nielsen ------------------------------------------
 def _comprar(cliente, csrf, token):
-    return cliente.post("/checkout", data={
-        "csrf": csrf, "token_envio": token, "nombre": "Ana Ruiz",
-        "email": "ana@correo.es", "telefono": "611222333",
-        "direccion": "Calle Sol 5, 28001 Madrid", "acepta_privacidad": "si",
-    })
+    return cliente.post(
+        "/checkout",
+        data={
+            "csrf": csrf,
+            "token_envio": token,
+            "nombre": "Ana Ruiz",
+            "email": "ana@correo.es",
+            "telefono": "611222333",
+            "direccion": "Calle Sol 5, 28001 Madrid",
+            "acepta_privacidad": "si",
+        },
+    )
 
 
 def test_doble_clic_en_confirmar_no_duplica_el_pedido(cliente, app):
@@ -210,7 +262,7 @@ def test_doble_clic_en_confirmar_no_duplica_el_pedido(cliente, app):
     stock = conexion.execute("SELECT stock FROM kits WHERE id = 3").fetchone()[0]
     conexion.close()
     assert pedidos == 1
-    assert stock == 60 - 2            # el stock solo se descuenta una vez
+    assert stock == 60 - 2  # el stock solo se descuenta una vez
 
 
 def test_checkout_ofrece_salida_y_valida_al_salir_del_campo(cliente):
@@ -235,3 +287,10 @@ def test_pagina_de_ayuda(cliente):
     html = cliente.get("/ayuda").get_data(as_text=True)
     assert "primeras 72 horas" in html
     assert 'href="/ayuda"' in cliente.get("/").get_data(as_text=True)
+
+
+def test_kit_sin_stock_dice_agotado_y_no_quedan_0(cliente):
+    """La mochila infantil empieza sin stock: no debe decir "quedan 0"."""
+    html = cliente.get("/calculadora?adultos=2&ninos=1").get_data(as_text=True)
+    assert "Agotado ahora mismo" in html
+    assert "Solo quedan 0" not in html

@@ -148,7 +148,7 @@ main { padding-block: 1.5rem 3rem; }
 .marca__icono { color: var(--primario); width: 1.9rem; height: 1.9rem; }
 .marca strong { color: var(--primario); }
 .navegacion { order: 3; width: 100%; }
-.navegacion ul { display: flex; gap: .25rem; list-style: none; margin: 0; padding: 0; overflow-x: auto; }
+.navegacion ul { display: flex; flex-wrap: wrap; gap: .25rem; list-style: none; margin: 0; padding: 0; }
 .navegacion a {
   display: inline-flex; align-items: center; min-height: 44px; padding: .4rem .8rem;
   border-radius: 999px; color: var(--texto); text-decoration: none; font-weight: 500; white-space: nowrap;

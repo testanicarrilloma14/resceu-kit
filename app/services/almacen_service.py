@@ -1,4 +1,5 @@
 """Operaciones del Administrador de Almacén: actualizar el inventario."""
+
 import sqlite3
 
 from app.repositories import kit_repository

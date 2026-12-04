@@ -4,12 +4,15 @@ Lee las variables del entorno y, si existe, del archivo ``.env`` de la raíz
 del proyecto. El lector de ``.env`` está hecho a mano para no depender de
 librerías externas.
 """
+
 import os
 from pathlib import Path
 
 from app.exceptions import ConfiguracionError
 
 RAIZ_PROYECTO = Path(__file__).resolve().parent.parent
+UN_DIA_EN_SEGUNDOS = 24 * 60 * 60
+LIMITE_ALERTA_POR_DEFECTO = 2  # unidades por kit y hogar en Alerta Roja
 
 
 def cargar_env(ruta: Path) -> None:
@@ -51,9 +54,7 @@ def obtener_config() -> dict:
     return {
         "SECRET_KEY": os.environ["SECRET_KEY"],
         "CLAVE_CIFRADO": os.environ["CLAVE_CIFRADO"],
-        "DATABASE": os.environ.get(
-            "DATABASE", str(RAIZ_PROYECTO / "resceu_kit.db")
-        ),
+        "DATABASE": os.environ.get("DATABASE", str(RAIZ_PROYECTO / "resceu_kit.db")),
         "LOG_DIR": os.environ.get("LOG_DIR", str(RAIZ_PROYECTO / "logs")),
         # Coordinador de Protección Civil: alerta y bloqueo de stock.
         "ADMIN_USUARIO": os.environ.get("ADMIN_USUARIO", "proteccion_civil"),
@@ -64,10 +65,12 @@ def obtener_config() -> dict:
         "ALMACEN_PASSWORD": os.environ.get(
             "ALMACEN_PASSWORD", os.environ.get("ADMIN_PASSWORD", "")
         ),
-        "LIMITE_ALERTA": int(os.environ.get("LIMITE_ALERTA", "2")),
+        "LIMITE_ALERTA": int(
+            os.environ.get("LIMITE_ALERTA", str(LIMITE_ALERTA_POR_DEFECTO))
+        ),
         # Cookies de sesión más seguras.
         "SESSION_COOKIE_HTTPONLY": True,
         "SESSION_COOKIE_SAMESITE": "Lax",
         # Los estáticos se cachean un día: menos datos en conexiones lentas.
-        "SEND_FILE_MAX_AGE_DEFAULT": 86400,
+        "SEND_FILE_MAX_AGE_DEFAULT": UN_DIA_EN_SEGUNDOS,
     }

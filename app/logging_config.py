@@ -13,6 +13,7 @@ Niveles usados en el proyecto:
     ERROR    una operación falla por un motivo inesperado.
     CRITICAL eventos graves (Alerta Roja activada, error interno del servidor).
 """
+
 import logging
 from logging.handlers import RotatingFileHandler
 from pathlib import Path

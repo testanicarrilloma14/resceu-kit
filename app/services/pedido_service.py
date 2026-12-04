@@ -1,4 +1,5 @@
 """Confirmación de pedidos con transacción ACID (RF-03, RNF-03, RNF-04)."""
+
 import logging
 import re
 import secrets
@@ -19,12 +20,17 @@ from app.models import DatosEnvio, Hogar, Kit
 from app.repositories import kit_repository, pedido_repository
 from app.services import pago_service, precios
 from app.services.cifrado_service import Cifrador
+from app.config import LIMITE_ALERTA_POR_DEFECTO
+from app.services.calculadora import DIAS_POR_DEFECTO
 from app.utils import ahora_iso
 
 logger = logging.getLogger(__name__)
 
 PATRON_EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]{2,}$")
 PATRON_TELEFONO = re.compile(r"^\+?[0-9 ]{9,17}$")
+NOMBRE_MIN, NOMBRE_MAX = 2, 80  # caracteres
+DIRECCION_MIN, DIRECCION_MAX = 10, 200  # caracteres
+BYTES_CODIGO_PEDIDO = 4  # código RK- de 8 caracteres
 
 
 def validar_datos_envio(datos: DatosEnvio) -> None:
@@ -40,7 +46,7 @@ def validar_datos_envio(datos: DatosEnvio) -> None:
         DatosContactoInvalidosError: con un diccionario ``{campo: mensaje}``.
     """
     errores = {}
-    if not 2 <= len(datos.nombre.strip()) <= 80:
+    if not NOMBRE_MIN <= len(datos.nombre.strip()) <= NOMBRE_MAX:
         errores["nombre"] = "Escribe tu nombre y apellidos (entre 2 y 80 caracteres)."
     if not PATRON_EMAIL.match(datos.email.strip()):
         errores["email"] = "Escribe un correo válido, por ejemplo: nombre@correo.es"
@@ -48,7 +54,7 @@ def validar_datos_envio(datos: DatosEnvio) -> None:
         errores["telefono"] = (
             "Escribe un teléfono de 9 a 15 cifras, por ejemplo: 600 123 456"
         )
-    if not 10 <= len(datos.direccion.strip()) <= 200:
+    if not DIRECCION_MIN <= len(datos.direccion.strip()) <= DIRECCION_MAX:
         errores["direccion"] = (
             "Escribe la dirección completa: calle, número, código postal y ciudad."
         )
@@ -90,9 +96,9 @@ def confirmar_pedido(
     datos: DatosEnvio,
     hogar: Hogar,
     cifrador: Cifrador,
-    dias: int = 3,
+    dias: int = DIAS_POR_DEFECTO,
     alerta_activa: bool = False,
-    limite_alerta: int = 2,
+    limite_alerta: int = LIMITE_ALERTA_POR_DEFECTO,
     token_envio: str | None = None,
 ) -> str:
     """Verifica stock, cobra (simulado) y registra el pedido en UNA transacción.
@@ -149,7 +155,7 @@ def confirmar_pedido(
             subtotal = sum(kits[k].precio_total_centimos(c) for k, c in carrito.items())
             totales = precios.calcular_totales(subtotal, datos.familia_numerosa)
             referencia_pago = pago_service.procesar_cobro(totales.total)
-            codigo = "RK-" + secrets.token_hex(4).upper()
+            codigo = "RK-" + secrets.token_hex(BYTES_CODIGO_PEDIDO).upper()
             pedido_id = pedido_repository.insertar_pedido(
                 conexion,
                 codigo,
@@ -187,7 +193,10 @@ def confirmar_pedido(
         # Nunca escribimos datos personales en el log (RGPD).
         logger.info(
             "Pedido %s confirmado: unidades=%d, total=%d céntimos, pago=%s",
-            codigo, sum(carrito.values()), totales.total, referencia_pago,
+            codigo,
+            sum(carrito.values()),
+            totales.total,
+            referencia_pago,
         )
         return codigo
     finally:

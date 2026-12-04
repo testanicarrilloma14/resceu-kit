@@ -64,6 +64,20 @@
 
 La calculadora de escritorio (`python app_gui_resceu.py`) **no copia** ni una fórmula: llama a las mismas funciones que la web. Si mañana cambia la recomendación de agua, cambia en las dos a la vez. El presentador no importa Tkinter, así que se prueba con pytest sin abrir ventanas (`tests/test_escritorio.py`).
 
+### Actividad 10 de la guía: requisito → dónde se cumple
+
+| Lo que pide el taller (10.1) | Cómo lo hace `escritorio/ventana.py` |
+|---|---|
+| Aplicación de escritorio nativa con Tkinter | `python app_gui_resceu.py` |
+| Cálculo dinámico de raciones para 72 horas | Llama a `calcular_necesidades()` y `recomendar_kits()`, las mismas funciones que la web |
+| Valida entradas en tiempo real | Cada cambio en un campo (`StringVar.trace_add`) recalcula y, si hay un error, lo muestra en rojo en el panel |
+| Actualiza la interfaz reactivamente | El panel "Estimación de suministros" cambia solo, sin pulsar el botón |
+| Conmutador de modo emergencia de alto contraste | Botón "Modo emergencia" ↔ "Modo normal": negro, amarillo y blanco |
+| Gestor `grid()`, Spinbox y paneles con marco | `grid()` en todo el formulario, `ttk.Spinbox` con límites y `LabelFrame` "Composición del hogar" y "Estimación de suministros" |
+| Al menos un adulto responsable | Validación del Modelo: adulto **o persona mayor** responsable |
+| Mínimo 3 días | Se permiten de 1 a 14 días (igual que la web), pero con menos de 3 aparece el aviso de la recomendación europea |
+| Mejora sobre el ejemplo | También cuenta personas mayores, bebés y mascotas, da consejos y recomienda kits concretos del catálogo |
+
 Buenas prácticas de Tkinter aplicadas: `grid()` para alinear etiquetas y campos, Enter para calcular, orden de tabulación natural, errores en `messagebox`, modo emergencia negro y amarillo, barra de desplazamiento en los resultados y ningún cálculo lento que bloquee el bucle de eventos.
 
 ## 6. Internacionalización (i18n) y localización (l10n)

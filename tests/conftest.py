@@ -3,6 +3,7 @@
 Cada test recibe una base de datos nueva y aislada: los tests no dependen
 unos de otros ni del orden en que se ejecutan.
 """
+
 import secrets
 
 import pytest
@@ -20,11 +21,20 @@ PASSWORD_ALMACEN = "contrasena-almacen"
 def crear_kit(**cambios) -> Kit:
     """Ayuda: crea un Kit en memoria con valores por defecto razonables."""
     datos = dict(
-        id=1, categoria_slug="familiar", categoria_nombre="Kit 72h Familiar",
-        sku="KIT-72H-FAM", nombre="Kit rescEU Familiar 72h", descripcion="",
+        id=1,
+        categoria_slug="familiar",
+        categoria_nombre="Kit 72h Familiar",
+        sku="KIT-72H-FAM",
+        nombre="Kit rescEU Familiar 72h",
+        descripcion="",
         elementos=(ElementoKit("Botella de agua de 1,5 L", 12, True),),
-        precio_centimos=12000, stock=10, stock_bloqueado=0, litros_agua=18,
-        raciones=24, peso_kg=20.0, vida_util_meses=60,
+        precio_centimos=12000,
+        stock=10,
+        stock_bloqueado=0,
+        litros_agua=18,
+        raciones=24,
+        peso_kg=20.0,
+        vida_util_meses=60,
     )
     datos.update(cambios)
     return Kit(**datos)
@@ -40,8 +50,13 @@ def kit_familiar_valido() -> Kit:
 def kit_sin_stock() -> Kit:
     """Kit médico agotado."""
     return crear_kit(
-        id=2, categoria_slug="medico", categoria_nombre="Kit Médico / Trauma",
-        sku="KIT-MED-01", nombre="Kit Cirugía y Trauma", precio_centimos=6500, stock=0,
+        id=2,
+        categoria_slug="medico",
+        categoria_nombre="Kit Médico / Trauma",
+        sku="KIT-MED-01",
+        nombre="Kit Cirugía y Trauma",
+        precio_centimos=6500,
+        stock=0,
     )
 
 
@@ -65,8 +80,11 @@ def cifrador():
 def datos_envio():
     """Datos de envío válidos."""
     return DatosEnvio(
-        nombre="Lucía Martín", email="lucia@correo.es", telefono="600 123 456",
-        direccion="Calle Mayor 1, 46001 Valencia", acepta_privacidad=True,
+        nombre="Lucía Martín",
+        email="lucia@correo.es",
+        telefono="600 123 456",
+        direccion="Calle Mayor 1, 46001 Valencia",
+        acepta_privacidad=True,
     )
 
 
@@ -92,18 +110,20 @@ def stock(conexion, kit_id: int) -> tuple[int, int]:
 @pytest.fixture
 def app(tmp_path):
     """Aplicación Flask con base de datos y log temporales."""
-    aplicacion = create_app({
-        "TESTING": True,
-        "SECRET_KEY": "clave-de-test",
-        "CLAVE_CIFRADO": secrets.token_hex(32),
-        "DATABASE": str(tmp_path / "test.db"),
-        "LOG_DIR": str(tmp_path / "logs"),
-        "ADMIN_USUARIO": "admin",
-        "ADMIN_PASSWORD": PASSWORD_ADMIN,
-        "ALMACEN_USUARIO": "almacen",
-        "ALMACEN_PASSWORD": PASSWORD_ALMACEN,
-        "LIMITE_ALERTA": 2,
-    })
+    aplicacion = create_app(
+        {
+            "TESTING": True,
+            "SECRET_KEY": "clave-de-test",
+            "CLAVE_CIFRADO": secrets.token_hex(32),
+            "DATABASE": str(tmp_path / "test.db"),
+            "LOG_DIR": str(tmp_path / "logs"),
+            "ADMIN_USUARIO": "admin",
+            "ADMIN_PASSWORD": PASSWORD_ADMIN,
+            "ALMACEN_USUARIO": "almacen",
+            "ALMACEN_PASSWORD": PASSWORD_ALMACEN,
+            "LIMITE_ALERTA": 2,
+        }
+    )
     yield aplicacion
 
 
@@ -122,9 +142,14 @@ def token_csrf(cliente) -> str:
 
 def iniciar_sesion(cliente, usuario: str, password: str):
     """Ayuda: inicia sesión en el panel y devuelve el cliente."""
-    cliente.post("/admin/login", data={
-        "csrf": token_csrf(cliente), "usuario": usuario, "password": password,
-    })
+    cliente.post(
+        "/admin/login",
+        data={
+            "csrf": token_csrf(cliente),
+            "usuario": usuario,
+            "password": password,
+        },
+    )
     return cliente
 
 

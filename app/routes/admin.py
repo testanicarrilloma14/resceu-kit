@@ -3,8 +3,10 @@
 Cubre RF-04 (bloqueo por Alerta Roja) y el requisito derivado RF-06
 (acceso con usuario, contraseña y rol).
 """
+
 from collections.abc import Callable
 from functools import wraps
+from http import HTTPStatus
 
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 
@@ -19,14 +21,26 @@ bp = Blueprint("admin", __name__, url_prefix="/admin")
 
 # acción -> (función del servicio, rol que puede usarla, mensaje de éxito)
 ACCIONES = {
-    "bloquear": (proteccion_civil_service.bloquear, ROL_COORDINADOR,
-                 "Stock bloqueado para Protección Civil"),
-    "liberar": (proteccion_civil_service.liberar, ROL_COORDINADOR,
-                "Stock liberado para la venta"),
-    "despachar": (proteccion_civil_service.despachar, ROL_COORDINADOR,
-                  "Envío de emergencia registrado"),
-    "reponer": (almacen_service.reponer, ROL_ALMACEN,
-                "Inventario actualizado con la reposición"),
+    "bloquear": (
+        proteccion_civil_service.bloquear,
+        ROL_COORDINADOR,
+        "Stock bloqueado para Protección Civil",
+    ),
+    "liberar": (
+        proteccion_civil_service.liberar,
+        ROL_COORDINADOR,
+        "Stock liberado para la venta",
+    ),
+    "despachar": (
+        proteccion_civil_service.despachar,
+        ROL_COORDINADOR,
+        "Envío de emergencia registrado",
+    ),
+    "reponer": (
+        almacen_service.reponer,
+        ROL_ALMACEN,
+        "Inventario actualizado con la reposición",
+    ),
 }
 
 
@@ -39,6 +53,7 @@ def login_requerido(vista: Callable) -> Callable:
     Returns:
         Callable: La vista envuelta con la comprobación de sesión.
     """
+
     @wraps(vista)
     def envoltura(*args: object, **kwargs: object) -> ResponseReturnValue:
         """Comprueba la sesión antes de ejecutar la vista original.
@@ -50,6 +65,7 @@ def login_requerido(vista: Callable) -> Callable:
             flash("Inicia sesión para acceder al panel.", "aviso")
             return redirect(url_for("admin.login", siguiente=request.path))
         return vista(*args, **kwargs)
+
     return envoltura
 
 
@@ -64,7 +80,8 @@ def login() -> ResponseReturnValue:
     if request.method == "POST":
         try:
             usuario, rol = seguridad.autenticar(
-                obtener_conexion(), request.form.get("usuario", ""),
+                obtener_conexion(),
+                request.form.get("usuario", ""),
                 request.form.get("password", ""),
             )
         except AutenticacionError as fallo:
@@ -79,7 +96,9 @@ def login() -> ResponseReturnValue:
             if not destino.startswith("/admin"):
                 destino = url_for("admin.panel")
             return redirect(destino)
-    return render_template("admin/login.html", error=error), (401 if error else 200)
+    return render_template("admin/login.html", error=error), (
+        HTTPStatus.UNAUTHORIZED if error else HTTPStatus.OK
+    )
 
 
 @bp.post("/salir")

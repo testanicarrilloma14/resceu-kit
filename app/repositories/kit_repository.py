@@ -1,4 +1,5 @@
 """Consultas SQL sobre categorías y kits."""
+
 import sqlite3
 
 from app.exceptions import KitNoEncontradoError
@@ -132,9 +133,7 @@ def obtener_kits_por_sku(
     return {kit.sku: kit for kit in _a_kits(conexion, filas)}
 
 
-def obtener_kits_por_id(
-    conexion: sqlite3.Connection, ids: list[int]
-) -> dict[int, Kit]:
+def obtener_kits_por_id(conexion: sqlite3.Connection, ids: list[int]) -> dict[int, Kit]:
     """Devuelve un diccionario ``{id: Kit}`` con los ids pedidos que existan.
 
     Args:

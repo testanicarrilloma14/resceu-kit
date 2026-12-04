@@ -5,13 +5,14 @@ Traduce lo que escribe el usuario en la ventana a una llamada al Modelo
 
 No importa Tkinter: así se puede probar con pytest sin abrir ninguna ventana.
 """
+
 from dataclasses import dataclass
 
 from app.datos_iniciales import KITS
 from app.exceptions import DatosHogarInvalidosError
 from app.services import calculadora
 
-NOMBRES_KIT = {kit[1]: kit[2] for kit in KITS}   # SKU -> nombre del catálogo
+NOMBRES_KIT = {kit[1]: kit[2] for kit in KITS}  # SKU -> nombre del catálogo
 
 
 @dataclass(frozen=True)

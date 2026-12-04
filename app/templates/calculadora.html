@@ -85,7 +85,7 @@
       <li>
         <span class="lista-recomendada__cantidad">{{ r.cantidad }}&times;</span>
         <span><strong>{{ kit.nombre }}</strong><br><span class="texto-suave">{{ r.motivo }}</span>
-          {% if kit.disponible < r.cantidad %}<br><span class="texto-aviso">Solo quedan {{ kit.disponible }} unidades.</span>{% endif %}
+          {% if kit.disponible == 0 %}<br><span class="texto-aviso">Agotado ahora mismo: puedes añadirlo más tarde.</span>{% elif kit.disponible < r.cantidad %}<br><span class="texto-aviso">Solo quedan {{ kit.disponible }} unidades.</span>{% endif %}
         </span>
         <span class="lista-recomendada__precio">{{ (kit.precio_centimos * r.cantidad)|euros }}</span>
       </li>

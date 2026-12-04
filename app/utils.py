@@ -1,4 +1,5 @@
 """Pequeñas utilidades compartidas por varias capas."""
+
 from datetime import datetime, timezone
 
 

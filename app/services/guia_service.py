@@ -1,4 +1,5 @@
 """Contenido de la Ficha de Resiliencia familiar en PDF (RF-05)."""
+
 from collections.abc import Mapping, Sequence
 from datetime import date, timedelta
 
@@ -12,6 +13,8 @@ from app.services.pdf_service import generar_pdf
 from app.utils import formatear_euros, formatear_fecha
 
 MESES_REVISION = 6
+DIAS_POR_MES = 30  # aproximación suficiente para fijar la próxima revisión
+PRIMERA_SECCION_VARIABLE = 4  # las secciones 1 a 3 son fijas
 GRUPOS = (
     ("adultos", "adulto", "adultos"),
     ("ninos", "niño", "niños"),
@@ -38,6 +41,7 @@ def describir_hogar(hogar: Hogar) -> str:
     if len(partes) == 1:
         return partes[0]
     return ", ".join(partes[:-1]) + " y " + partes[-1]
+
 
 LISTA_COMPROBACION = (
     "Agua potable embotellada guardada en un lugar fresco y oscuro.",
@@ -77,9 +81,12 @@ PAGINA_NINOS = (
     ("texto", "Su teléfono es: ________________________________"),
     ("texto", "Nuestro punto de encuentro es: ________________________________"),
     ("subtitulo", "Para los adultos"),
-    ("texto", "Practicad el plan como un juego un par de veces al año. Que cada niño "
-              "prepare su mochila con algo que le dé tranquilidad: un muñeco, un "
-              "cuento o un juego sin pilas."),
+    (
+        "texto",
+        "Practicad el plan como un juego un par de veces al año. Que cada niño "
+        "prepare su mochila con algo que le dé tranquilidad: un muñeco, un "
+        "cuento o un juego sin pilas.",
+    ),
 )
 
 
@@ -106,27 +113,41 @@ def construir_guia(
         bytes: El archivo PDF listo para descargar.
     """
     hoy = hoy or date.today()
-    revision = hoy + timedelta(days=30 * MESES_REVISION)
+    revision = hoy + timedelta(days=DIAS_POR_MES * MESES_REVISION)
     bloques = [
         ("titulo", "Guía de resiliencia familiar"),
-        ("nota", f"Pedido {pedido['codigo']} · "
-                 f"{formatear_fecha(pedido['creado_en'])} · "
-                 f"Total {formatear_euros(pedido['total_centimos'])}"),
+        (
+            "nota",
+            f"Pedido {pedido['codigo']} · "
+            f"{formatear_fecha(pedido['creado_en'])} · "
+            f"Total {formatear_euros(pedido['total_centimos'])}",
+        ),
         ("subtitulo", f"1. Vuestro plan de {dias} días"),
     ]
     if hogar.personas:
         necesidades = calcular_necesidades(hogar, dias)
         bloques += [
             ("texto", f"Hogar: {describir_hogar(hogar)}."),
-            ("texto", f"Agua necesaria: {necesidades.litros_agua} litros "
-                      f"({necesidades.dias} días)."),
-            ("texto", f"Comida necesaria: {necesidades.raciones} raciones "
-                      f"({necesidades.kcal_totales:,} kcal).".replace(",", ".")),
+            (
+                "texto",
+                f"Agua necesaria: {necesidades.litros_agua} litros "
+                f"({necesidades.dias} días).",
+            ),
+            (
+                "texto",
+                f"Comida necesaria: {necesidades.raciones} raciones "
+                f"({necesidades.kcal_totales:,} kcal).".replace(",", "."),
+            ),
         ]
     else:
-        bloques.append(("texto", "Calcula tus necesidades exactas en la calculadora de "
-                                 "rescEU-Kit: 3 litros de agua y 2.000 kcal "
-                                 "por persona y día."))
+        bloques.append(
+            (
+                "texto",
+                "Calcula tus necesidades exactas en la calculadora de "
+                "rescEU-Kit: 3 litros de agua y 2.000 kcal "
+                "por persona y día.",
+            )
+        )
 
     bloques.append(("subtitulo", "2. Lo que habéis pedido"))
     for linea in lineas:
@@ -144,7 +165,7 @@ def construir_guia(
     if especiales.personas_higiene_menstrual:
         bloques.append(("casilla", "Productos de higiene menstrual e íntima."))
 
-    numero = 4
+    numero = PRIMERA_SECCION_VARIABLE
     consejos = generar_consejos(hogar, especiales)
     if consejos:
         bloques.append(("subtitulo", f"{numero}. Consejos para vuestro hogar"))
@@ -156,15 +177,21 @@ def construir_guia(
 
     bloques += [
         ("subtitulo", f"{numero + 1}. Mantenimiento del kit"),
-        ("texto", f"Revisa caducidades y pilas cada {MESES_REVISION} meses. "
-                  f"Próxima revisión recomendada: {revision.strftime('%d/%m/%Y')}."),
+        (
+            "texto",
+            f"Revisa caducidades y pilas cada {MESES_REVISION} meses. "
+            f"Próxima revisión recomendada: {revision.strftime('%d/%m/%Y')}.",
+        ),
         ("subtitulo", f"{numero + 2}. Teléfonos y punto de encuentro"),
         ("texto", "Emergencias: 112"),
         ("texto", "Contacto familiar 1: ______________________________"),
         ("texto", "Contacto familiar 2: ______________________________"),
         ("texto", "Punto de encuentro si no podemos volver a casa: _______________"),
-        ("nota", "Documento orientativo. "
-                 "Sigue siempre las instrucciones de las autoridades."),
+        (
+            "nota",
+            "Documento orientativo. "
+            "Sigue siempre las instrucciones de las autoridades.",
+        ),
     ]
     if hogar.ninos:
         bloques += [("salto", ""), *PAGINA_NINOS]

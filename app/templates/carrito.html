@@ -20,7 +20,7 @@
           <h3 class="con-icono">{{ icono(linea.kit.categoria_slug, "icono icono--pequeno") }}{{ linea.kit.nombre }}</h3>
           <p class="texto-suave">{{ linea.kit.precio_centimos|euros }} / unidad</p>
           {% if linea.supera_disponible %}
-          <p class="texto-aviso">{{ icono("alerta", "icono icono--pequeno") }}Solo quedan {{ linea.kit.disponible }} unidades. Ajusta la cantidad.</p>
+          <p class="texto-aviso">{{ icono("alerta", "icono icono--pequeno") }}{% if linea.kit.disponible == 0 %}Agotado ahora mismo. Quítalo del carrito para poder continuar.{% else %}Solo quedan {{ linea.kit.disponible }} unidades. Ajusta la cantidad.{% endif %}</p>
           {% endif %}
         </div>
         <form class="linea__cantidad" method="post" action="{{ url_for('compra.actualizar') }}">

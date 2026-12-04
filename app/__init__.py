@@ -1,5 +1,7 @@
 """Fábrica de la aplicación web rescEU-Kit (patrón *application factory*)."""
+
 import logging
+from http import HTTPStatus
 
 from flask import (
     Flask,
@@ -76,8 +78,10 @@ def _inicializar_base_de_datos(app: Flask) -> None:
         for clave_usuario, clave_password, rol in cuentas:
             usuario = app.config.get(clave_usuario)
             password = app.config.get(clave_password)
-            if usuario and password and not admin_repository.obtener_credenciales(
-                conexion, usuario
+            if (
+                usuario
+                and password
+                and not admin_repository.obtener_credenciales(conexion, usuario)
             ):
                 seguridad.crear_administrador(conexion, usuario, password, rol)
                 logger.info("Usuario '%s' creado con rol %s", usuario, rol)
@@ -109,7 +113,7 @@ def _registrar_peticion(app: Flask) -> None:
             session.get("csrf"), request.form.get("csrf")
         ):
             logger.warning("Petición POST rechazada por CSRF en %s", request.path)
-            abort(400)
+            abort(HTTPStatus.BAD_REQUEST)
 
     @app.after_request
     def anadir_cabeceras(respuesta: Response) -> Response:
@@ -178,7 +182,7 @@ def _registrar_errores(app: Flask) -> None:
         flash(error.mensaje_usuario, "error")
         return _volver_atras()
 
-    @app.errorhandler(400)
+    @app.errorhandler(HTTPStatus.BAD_REQUEST)
     def peticion_incorrecta(_error: Exception) -> tuple[str, int]:
         """Página de error 400 (formulario caducado o sin token CSRF).
 
@@ -188,12 +192,17 @@ def _registrar_errores(app: Flask) -> None:
         Returns:
             tuple: Página HTML y código 400.
         """
-        return render_template(
-            "error.html", codigo=400, titulo="El formulario ha caducado",
-            mensaje="Vuelve a la página anterior, recárgala e inténtalo otra vez.",
-        ), 400
+        return (
+            render_template(
+                "error.html",
+                codigo=HTTPStatus.BAD_REQUEST.value,
+                titulo="El formulario ha caducado",
+                mensaje="Vuelve a la página anterior, recárgala e inténtalo otra vez.",
+            ),
+            HTTPStatus.BAD_REQUEST,
+        )
 
-    @app.errorhandler(404)
+    @app.errorhandler(HTTPStatus.NOT_FOUND)
     def no_encontrado(_error: Exception) -> tuple[str, int]:
         """Página de error 404.
 
@@ -203,12 +212,17 @@ def _registrar_errores(app: Flask) -> None:
         Returns:
             tuple: Página HTML y código 404.
         """
-        return render_template(
-            "error.html", codigo=404, titulo="Página no encontrada",
-            mensaje="La dirección no existe o ha cambiado.",
-        ), 404
+        return (
+            render_template(
+                "error.html",
+                codigo=HTTPStatus.NOT_FOUND.value,
+                titulo="Página no encontrada",
+                mensaje="La dirección no existe o ha cambiado.",
+            ),
+            HTTPStatus.NOT_FOUND,
+        )
 
-    @app.errorhandler(500)
+    @app.errorhandler(HTTPStatus.INTERNAL_SERVER_ERROR)
     def error_interno(error: Exception) -> tuple[str, int]:
         """Página de error 500: registra el fallo completo en el log.
 
@@ -219,8 +233,13 @@ def _registrar_errores(app: Flask) -> None:
             tuple: Página HTML y código 500.
         """
         logger.exception("Error inesperado: %s", error)
-        return render_template(
-            "error.html", codigo=500, titulo="Algo ha fallado",
-            mensaje="Ya lo hemos registrado. Inténtalo de nuevo en unos minutos. "
-                    "Si es una emergencia, llama al 112.",
-        ), 500
+        return (
+            render_template(
+                "error.html",
+                codigo=HTTPStatus.INTERNAL_SERVER_ERROR.value,
+                titulo="Algo ha fallado",
+                mensaje="Ya lo hemos registrado. Inténtalo de nuevo en unos minutos. "
+                "Si es una emergencia, llama al 112.",
+            ),
+            HTTPStatus.INTERNAL_SERVER_ERROR,
+        )

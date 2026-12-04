@@ -1,5 +1,8 @@
 """Consultas SQL de administración: usuarios, auditoría y ajustes globales."""
+
 import sqlite3
+
+LIMITE_AUDITORIAS = 15  # acciones que se muestran en el panel
 
 
 def guardar_administrador(
@@ -66,7 +69,9 @@ def registrar_auditoria(
     )
 
 
-def ultimas_auditorias(conexion: sqlite3.Connection, limite: int = 15) -> list:
+def ultimas_auditorias(
+    conexion: sqlite3.Connection, limite: int = LIMITE_AUDITORIAS
+) -> list:
     """Devuelve las últimas acciones registradas, de la más reciente a la más antigua.
 
     Args:

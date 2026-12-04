@@ -17,6 +17,7 @@ Nota para la defensa: en producción se usaría AES-GCM de la librería
 ``cryptography``. Aquí aplicamos el mismo esquema (cifrar y después firmar)
 porque el proyecto solo permite la librería estándar.
 """
+
 import base64
 import hashlib
 import hmac
@@ -27,6 +28,8 @@ from app.exceptions import CifradoError, ConfiguracionError
 TAMANO_NONCE = 16
 TAMANO_FIRMA = 32
 TAMANO_BLOQUE = 32  # salida de SHA-256
+LONGITUD_MINIMA_CLAVE = 32  # 256 bits
+BYTES_CONTADOR = 4  # contador del modo CTR
 
 
 def _derivar(clave: bytes, mensaje: bytes) -> bytes:
@@ -44,7 +47,7 @@ class Cifrador:
             raise ConfiguracionError(
                 "CLAVE_CIFRADO debe estar en hexadecimal"
             ) from error
-        if len(clave) < 32:
+        if len(clave) < LONGITUD_MINIMA_CLAVE:
             raise ConfiguracionError("CLAVE_CIFRADO debe tener al menos 32 bytes")
         self._clave_cifrado = _derivar(clave, b"resceu-cifrado")
         self._clave_firma = _derivar(clave, b"resceu-firma")
@@ -53,7 +56,7 @@ class Cifrador:
         """Genera la secuencia pseudoaleatoria que se combina con el texto."""
         bloques = []
         for contador in range(-(-longitud // TAMANO_BLOQUE)):  # división hacia arriba
-            entrada = nonce + contador.to_bytes(4, "big")
+            entrada = nonce + contador.to_bytes(BYTES_CONTADOR, "big")
             bloques.append(_derivar(self._clave_cifrado, entrada))
         return b"".join(bloques)[:longitud]
 

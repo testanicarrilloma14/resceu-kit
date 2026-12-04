@@ -1,4 +1,5 @@
 """Tests del modelo de dominio y del cálculo de importes (UD5)."""
+
 import pytest
 
 from app.models import CategoriaKit
@@ -17,11 +18,14 @@ def test_kit_sin_stock_no_tiene_stock(kit_sin_stock):
     assert kit_sin_stock.estado_stock() == "agotado"
 
 
-@pytest.mark.parametrize("cambios, mensaje", [
-    ({"precio_centimos": 0}, "precio"),
-    ({"stock": -1}, "negativo"),
-    ({"stock": 5, "stock_bloqueado": 6}, "bloqueado"),
-])
+@pytest.mark.parametrize(
+    "cambios, mensaje",
+    [
+        ({"precio_centimos": 0}, "precio"),
+        ({"stock": -1}, "negativo"),
+        ({"stock": 5, "stock_bloqueado": 6}, "bloqueado"),
+    ],
+)
 def test_kit_imposible_lanza_value_error(cambios, mensaje):
     with pytest.raises(ValueError, match=mensaje):
         crear_kit(**cambios)
@@ -55,5 +59,5 @@ def test_subtotal_negativo_lanza_value_error():
 
 
 def test_redondeo_comercial_del_medio_centimo():
-    assert precios.dividir_redondeando(13485, 10) == 1349   # 1348,5 -> 1349
+    assert precios.dividir_redondeando(13485, 10) == 1349  # 1348,5 -> 1349
     assert precios.dividir_redondeando(13484, 10) == 1348

@@ -1,4 +1,5 @@
 """Acceso a la base de datos SQLite y control de transacciones (RNF-03)."""
+
 import sqlite3
 from contextlib import contextmanager
 from pathlib import Path

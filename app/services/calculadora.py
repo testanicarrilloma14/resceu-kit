@@ -8,25 +8,26 @@ Criterio oficial (Gherkin de la guía del Día 2): cada persona necesita
 3 L de agua y 2.000 kcal al día. Un hogar de 4 personas durante 3 días
 necesita 36 L y 24.000 kcal.
 """
+
 import math
 
 from app.exceptions import DatosHogarInvalidosError
 from app.models import Hogar, Necesidades, NecesidadesEspeciales, Recomendacion
 
-DIAS_POR_DEFECTO = 3               # 72 horas (Informe Niinistö)
-DIAS_RECOMENDADOS_UE = 3           # por debajo se muestra un aviso, no un error
+DIAS_POR_DEFECTO = 3  # 72 horas (Informe Niinistö)
+DIAS_RECOMENDADOS_UE = 3  # por debajo se muestra un aviso, no un error
 DIAS_MINIMO = 1
 DIAS_MAXIMO = 14
-LITROS_PERSONA_DIA = 3             # dato del enunciado
-LITROS_MASCOTA_DIA = 1             # supuesto propio (mejora)
-KCAL_PERSONA_DIA = 2000            # dato del enunciado, igual para todas las edades
-KCAL_POR_RACION = 500              # supuesto: una ración = 500 kcal
-PERSONAS_POR_BOTIQUIN = 4          # guía del Día 4: un botiquín cada 4 personas
-MAXIMO_POR_GRUPO = 20              # evita errores de tecleo (p. ej. 200 adultos)
+LITROS_PERSONA_DIA = 3  # dato del enunciado
+LITROS_MASCOTA_DIA = 1  # supuesto propio (mejora)
+KCAL_PERSONA_DIA = 2000  # dato del enunciado, igual para todas las edades
+KCAL_POR_RACION = 500  # supuesto: una ración = 500 kcal
+PERSONAS_POR_BOTIQUIN = 4  # guía del Día 4: un botiquín cada 4 personas
+MAXIMO_POR_GRUPO = 20  # evita errores de tecleo (p. ej. 200 adultos)
 
 # SKU de los kits que usa la recomendación automática.
-SKU_FAMILIAR_BASICO = "FAM-72-B"   # 18 L y 24 raciones (2 personas, 3 días)
-SKU_FAMILIAR_PLUS = "FAM-72-P"     # 36 L y 48 raciones (4 personas, 3 días)
+SKU_FAMILIAR_BASICO = "FAM-72-B"  # 18 L y 24 raciones (2 personas, 3 días)
+SKU_FAMILIAR_PLUS = "FAM-72-P"  # 36 L y 48 raciones (4 personas, 3 días)
 SKU_BOTIQUIN = "MED-BOT"
 SKU_BLACKOUT = "BLK-BAS"
 SKU_BLACKOUT_SOLAR = "BLK-SOL"
@@ -85,8 +86,10 @@ def validar_dias(dias: int) -> None:
     Raises:
         DatosHogarInvalidosError: si están fuera de rango.
     """
-    if isinstance(dias, bool) or not isinstance(dias, int) or not (
-        DIAS_MINIMO <= dias <= DIAS_MAXIMO
+    if (
+        isinstance(dias, bool)
+        or not isinstance(dias, int)
+        or not (DIAS_MINIMO <= dias <= DIAS_MAXIMO)
     ):
         raise DatosHogarInvalidosError(
             f"Días fuera de rango: {dias!r}",
@@ -115,10 +118,12 @@ def leer_formulario(datos: dict) -> tuple[Hogar, int]:
     Raises:
         DatosHogarInvalidosError: si algún campo no es válido.
     """
-    hogar = Hogar(**{
-        grupo: _entero(datos, grupo, 0)
-        for grupo in ("adultos", "ninos", "ancianos", "bebes", "mascotas")
-    })
+    hogar = Hogar(
+        **{
+            grupo: _entero(datos, grupo, 0)
+            for grupo in ("adultos", "ninos", "ancianos", "bebes", "mascotas")
+        }
+    )
     dias = _entero(datos, "dias", DIAS_POR_DEFECTO)
     validar_hogar(hogar)
     validar_dias(dias)

@@ -1,4 +1,5 @@
 """Consultas SQL sobre pedidos y sus líneas."""
+
 import sqlite3
 
 from app.models import Hogar

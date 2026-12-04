@@ -1,4 +1,5 @@
 """Contraseñas de administrador y protección CSRF, con la librería estándar."""
+
 import hashlib
 import hmac
 import logging
@@ -11,13 +12,15 @@ from app.repositories import admin_repository
 logger = logging.getLogger(__name__)
 
 ITERACIONES_PBKDF2 = 200_000
-ROL_COORDINADOR = "coordinador_pc"   # Coordinador de Protección Civil
-ROL_ALMACEN = "almacen"              # Administrador de Almacén
+ROL_COORDINADOR = "coordinador_pc"  # Coordinador de Protección Civil
+ROL_ALMACEN = "almacen"  # Administrador de Almacén
 NOMBRES_ROL = {
     ROL_COORDINADOR: "Coordinador de Protección Civil",
     ROL_ALMACEN: "Administrador de Almacén",
 }
 LONGITUD_MINIMA_PASSWORD = 10
+BYTES_SAL = 16  # sal aleatoria de cada contraseña
+BYTES_TOKEN_CSRF = 32  # token contra falsificación de formularios
 
 
 def generar_hash_password(password: str, iteraciones: int = ITERACIONES_PBKDF2) -> str:
@@ -36,7 +39,7 @@ def generar_hash_password(password: str, iteraciones: int = ITERACIONES_PBKDF2) 
     Returns:
         str: Hash con el formato pbkdf2_sha256$iteraciones$sal$hash.
     """
-    sal = secrets.token_hex(16)
+    sal = secrets.token_hex(BYTES_SAL)
     derivada = hashlib.pbkdf2_hmac(
         "sha256", password.encode(), sal.encode(), iteraciones
     )
@@ -140,7 +143,7 @@ def generar_token_csrf() -> str:
     Returns:
         str: Token aleatorio de 43 caracteres.
     """
-    return secrets.token_urlsafe(32)
+    return secrets.token_urlsafe(BYTES_TOKEN_CSRF)
 
 
 def token_csrf_valido(esperado: str | None, recibido: str | None) -> bool:

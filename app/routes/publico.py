@@ -1,4 +1,5 @@
 """Páginas públicas: inicio, calculadora (RF-01), catálogo (RF-02) y preferencias."""
+
 from flask import (
     Blueprint,
     make_response,
@@ -63,14 +64,19 @@ def calculadora_72h() -> ResponseReturnValue:
             # Datos de salud: solo en la sesión, nunca en la base de datos.
             session["especiales"] = especiales.como_dict()
             contexto.update(
-                hogar=hogar, necesidades=necesidades, kits=kits,
+                hogar=hogar,
+                necesidades=necesidades,
+                kits=kits,
                 especiales=especiales,
                 consejos=calculadora.generar_consejos(hogar, especiales),
                 recomendaciones=[r for r in recomendaciones if r.sku in kits],
             )
     return render_template(
-        "calculadora.html", **contexto, valores=request.args,
-        dias_minimo=calculadora.DIAS_MINIMO, dias_maximo=calculadora.DIAS_MAXIMO,
+        "calculadora.html",
+        **contexto,
+        valores=request.args,
+        dias_minimo=calculadora.DIAS_MINIMO,
+        dias_maximo=calculadora.DIAS_MAXIMO,
         dias_defecto=calculadora.DIAS_POR_DEFECTO,
         dias_recomendados=calculadora.DIAS_RECOMENDADOS_UE,
     )
@@ -111,8 +117,11 @@ def _alternar_preferencia(cookie: str) -> ResponseReturnValue:
         destino = url_for("publico.inicio")
     respuesta = make_response(redirect(destino))
     respuesta.set_cookie(
-        cookie, "1" if activar else "0",
-        max_age=UN_ANO, samesite="Lax", httponly=True,
+        cookie,
+        "1" if activar else "0",
+        max_age=UN_ANO,
+        samesite="Lax",
+        httponly=True,
     )
     return respuesta
 

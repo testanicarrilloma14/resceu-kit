@@ -4,6 +4,7 @@ El carrito es un diccionario sencillo ``{id_kit: cantidad}`` que la web
 guarda en la sesión. Estas funciones no saben nada de Flask: reciben el
 diccionario y devuelven uno nuevo, por eso son fáciles de probar.
 """
+
 from app.exceptions import (
     CantidadInvalidaError,
     AlertaCatastrofeActivaError,

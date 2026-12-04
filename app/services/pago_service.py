@@ -5,6 +5,7 @@ el mismo paso que en una tienda real (verificar stock → cobrar → registrar),
 tal como aparece en el diagrama de secuencia. Cambiarla por una pasarela de
 verdad solo exigiría reescribir esta función.
 """
+
 import logging
 import secrets
 
@@ -12,7 +13,8 @@ from app.exceptions import PagoRechazadoError
 
 logger = logging.getLogger(__name__)
 
-IMPORTE_MAXIMO_CENTIMOS = 500_000   # 5.000 € por pedido: límite de seguridad
+IMPORTE_MAXIMO_CENTIMOS = 500_000  # 5.000 € por pedido: límite de seguridad
+BYTES_REFERENCIA_PAGO = 5  # 10 caracteres hexadecimales
 
 
 def procesar_cobro(total_centimos: int) -> str:
@@ -29,7 +31,7 @@ def procesar_cobro(total_centimos: int) -> str:
     """
     if not 0 < total_centimos <= IMPORTE_MAXIMO_CENTIMOS:
         raise PagoRechazadoError(f"Importe no válido para el cobro: {total_centimos}")
-    referencia = "SIM-" + secrets.token_hex(5).upper()
+    referencia = "SIM-" + secrets.token_hex(BYTES_REFERENCIA_PAGO).upper()
     logger.info(
         "Cobro simulado aceptado: %s por %d céntimos", referencia, total_centimos
     )
