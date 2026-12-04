@@ -71,7 +71,7 @@ La base de datos `resceu_kit.db` y el catálogo de ejemplo se crean solos en el 
 ## Calidad del código
 
 ```bash
-pytest -v --color=yes          #  pruebas, 100 % en verde
+pytest -v --color=yes          # 104 pruebas, 100 % en verde
 pytest --cov=app tests/        # cobertura
 black app/ escritorio/         Calculadora de escritorio Tkinter (presentador + ventana)
 app_gui_resceu.py   Lanzador de la versión de escritorio
@@ -95,7 +95,7 @@ app/
 └── logging_config.py
 escritorio/         Calculadora de escritorio Tkinter (presentador + ventana)
 app_gui_resceu.py   Lanzador de la versión de escritorio
-tests/               pruebas pytest
+tests/              104 pruebas pytest
 docs/               Documentación de cada día (01 a 09), diagramas UML y wireframes
 logs/               resceu_sistema.log
 scripts/            generar_env.py
@@ -142,7 +142,7 @@ Medición con Chrome → F12 → Lighthouse → Móvil (o pestaña Network → *
 | 2. Modelado UML (UD3) | 15 | Casos de uso con include/extend y 3 actores, clases con tipos y multiplicidades, secuencia del checkout con `alt`/`loop` (`docs/04`). |
 | 3. Web y calculadora (UD4) | 20 | Calculadora con resultado instantáneo, catálogo responsive, modo alto contraste sin recarga, checkout simulado y PDF. |
 | 4. Calidad y PEP 8 (UD5) | 15 | 3 capas desacopladas, type hints en todas las firmas, constantes y Enum, Black + Flake8. |
-| 5. Testing (UD6) | 15 |  pruebas en verde, fixtures en `conftest.py`, casos límite y excepciones. |
+| 5. Testing (UD6) | 15 | 104 pruebas en verde, fixtures en `conftest.py`, casos límite y excepciones. |
 | 6. Excepciones y logging (UD7) | 10 | Paquete `app/exceptions/`, `try/except/else/finally`, `logs/resceu_sistema.log` con 5 niveles. |
 | 7. Documentación (UD8) | 10 | Este README, docstrings Google en todas las funciones públicas y manual de usuario. |
 
