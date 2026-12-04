@@ -4,7 +4,7 @@
 
 ## 1. Resumen
 
-** pruebas, 100 % en verde** (el enunciado pide un mínimo de 8). Cada prueba usa una base de datos **nueva y en memoria**, así que no dependen unas de otras ni del orden de ejecución.
+**104 pruebas, 100 % en verde** (el enunciado pide un mínimo de 8). Cada prueba usa una base de datos **nueva y en memoria**, así que no dependen unas de otras ni del orden de ejecución.
 
 | Archivo | Qué prueba | Casos límite y excepciones |
 | :--- | :--- | :--- |
