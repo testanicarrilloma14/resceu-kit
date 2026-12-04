@@ -26,7 +26,7 @@ Aplicación web diseñada bajo las directivas europeas de protección civil (Inf
 
 1. Clonar el repositorio:
    ```bash
-   git clone https://github.com/TU_USUARIO/resceu-kit.git
+   git clone https://github.com/testanicarrilloma14/resceu-kit.git
    cd resceu-kit
    ```
 2. Crear y activar el entorno virtual:
