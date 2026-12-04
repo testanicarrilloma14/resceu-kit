@@ -14,6 +14,7 @@ def insertar_pedido(
     hogar: Hogar,
     referencia_pago: str,
     dias_autonomia: int,
+    token_envio: str | None = None,
 ) -> int:
     """Guarda la cabecera del pedido y devuelve su id.
 
@@ -26,6 +27,7 @@ def insertar_pedido(
         hogar: Composición del hogar.
         referencia_pago: Referencia devuelta por la pasarela de pago simulada.
         dias_autonomia: Días de autonomía elegidos en la calculadora.
+        token_envio: Código único del formulario (evita pedidos duplicados).
 
     Returns:
         int: Identificador interno del pedido creado.
@@ -34,10 +36,10 @@ def insertar_pedido(
         """INSERT INTO pedidos (codigo, creado_en, nombre_cifrado, email_cifrado,
                telefono_cifrado, direccion_cifrada,
                subtotal_centimos, descuento_centimos, total_centimos,
-               referencia_pago, dias_autonomia,
+               referencia_pago, dias_autonomia, token_envio,
                adultos, ninos, ancianos, bebes, mascotas)
            VALUES (:codigo, :creado_en, :nombre, :email, :telefono, :direccion,
-                   :subtotal, :descuento, :total, :referencia, :dias,
+                   :subtotal, :descuento, :total, :referencia, :dias, :token,
                    :adultos, :ninos, :ancianos, :bebes, :mascotas)""",
         {
             "codigo": codigo,
@@ -48,6 +50,7 @@ def insertar_pedido(
             "total": totales.total,
             "referencia": referencia_pago,
             "dias": dias_autonomia,
+            "token": token_envio,
             **hogar.como_dict(),
         },
     )
@@ -120,3 +123,21 @@ def contar_pedidos(conexion: sqlite3.Connection) -> int:
         int: Número de pedidos.
     """
     return conexion.execute("SELECT COUNT(*) FROM pedidos").fetchone()[0]
+
+
+def buscar_codigo_por_token(
+    conexion: sqlite3.Connection, token_envio: str
+) -> str | None:
+    """Devuelve el código del pedido creado con ese formulario, si existe.
+
+    Args:
+        conexion: Conexión abierta a la base de datos SQLite.
+        token_envio: Código único del formulario de checkout.
+
+    Returns:
+        str | None: El código del pedido o None si todavía no existe.
+    """
+    fila = conexion.execute(
+        "SELECT codigo FROM pedidos WHERE token_envio = ?", (token_envio,)
+    ).fetchone()
+    return fila["codigo"] if fila else None

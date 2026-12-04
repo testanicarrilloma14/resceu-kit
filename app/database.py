@@ -49,7 +49,13 @@ def comprobar_version_esquema(conexion: sqlite3.Connection) -> None:
         ConfiguracionError: con la instrucción para regenerarla.
     """
     columnas = {fila["name"] for fila in conexion.execute("PRAGMA table_info(kits)")}
-    if "contenido" in columnas:
+    columnas_pedido = {
+        fila["name"] for fila in conexion.execute("PRAGMA table_info(pedidos)")
+    }
+    antigua = "contenido" in columnas or (
+        columnas_pedido and "token_envio" not in columnas_pedido
+    )
+    if antigua:
         raise ConfiguracionError(
             "La base de datos es de una versión anterior. Borra el archivo "
             "resceu_kit.db y vuelve a arrancar: se crea de nuevo automáticamente."

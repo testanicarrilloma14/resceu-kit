@@ -31,6 +31,7 @@
               <span class="insignia">{{ unidades_carrito }}<span class="visualmente-oculto"> kits</span></span>
             </a>
           </li>
+          <li><a href="{{ url_for('publico.ayuda') }}" {% if ruta == "publico.ayuda" %}aria-current="page"{% endif %}>Ayuda</a></li>
           {% if admin %}<li><a href="{{ url_for('admin.panel') }}" {% if ruta == "admin.panel" %}aria-current="page"{% endif %}>Panel interno</a></li>{% endif %}
         </ul>
       </nav>
@@ -85,6 +86,7 @@
     <div class="contenedor pie__fila">
       <p><strong>Emergencias: <a href="tel:112">112</a></strong> · Sigue siempre las indicaciones de las autoridades.</p>
       <ul>
+        <li><a href="{{ url_for('publico.ayuda') }}">Ayuda</a></li>
         <li><a href="{{ url_for('publico.accesibilidad') }}">Accesibilidad</a></li>
         <li><a href="{{ url_for('admin.panel') }}">Acceso personal autorizado</a></li>
       </ul>

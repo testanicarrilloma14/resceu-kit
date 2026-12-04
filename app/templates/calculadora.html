@@ -73,6 +73,9 @@
       </li>
     </ul>
 
+    {% if necesidades.dias < dias_recomendados %}
+    <p class="nota nota--aviso">La Unión Europea recomienda prepararse para al menos {{ dias_recomendados }} días (72 horas). Puedes cambiarlo arriba.</p>
+    {% endif %}
     <h3>Tu kit recomendado</h3>
     {% set total = namespace(valor=0) %}
     <ul class="lista-recomendada">

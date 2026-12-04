@@ -300,4 +300,6 @@ Escenario 3: Privacidad de los datos de salud
 | RNF-04 | Cifrado RGPD | HU-08 | `app/services/cifrado_service.py` | `test_datos_personales_se_guardan_cifrados()` |
 | RF-07 | Necesidades especiales y consejos | HU-09 | `app/services/calculadora.py` · `recomendar_kits()`, `generar_consejos()` | `test_equipo_medico_electrico_recomienda_blackout_solar()` |
 | RF-07 | Privacidad de los datos de salud | HU-09 | `app/models/hogar.py` · `NecesidadesEspeciales` (solo en sesión) | `test_datos_de_salud_no_se_guardan_en_la_base_de_datos()` |
+| RNF-05 | Sin pedidos duplicados (doble clic) | HU-05 | `pedido_service.confirmar_pedido()` · `token_envio UNIQUE` | `test_doble_clic_en_confirmar_no_duplica_el_pedido()` |
+| UD4 | Usabilidad (Nielsen) y calculadora de escritorio | HU-01 | `static/js/app.js` · `ayuda.html` · `escritorio/` | `test_pagina_de_ayuda()` · `test_mismo_resultado_que_la_web()` |
 | UD7 | Excepciones y log | HU-08 | `app/exceptions/errores_resceu.py` · `logging_config.py` | `test_checkout_rechazado_queda_en_el_log()` |

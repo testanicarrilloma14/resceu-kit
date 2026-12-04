@@ -409,3 +409,16 @@ summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; al
 .consejos li { margin-bottom: .4rem; }
 .conmutadores { display: flex; gap: .5rem; margin-left: auto; }
 html[data-texto="grande"] { font-size: 125%; }
+
+/* ---------- 10. UD4: heurísticas de Nielsen ---------- */
+.nota--aviso { border-left-color: var(--aviso); color: var(--aviso); font-weight: 600; }
+.salida { margin: .75rem 0 0; text-align: center; }
+.con-icono { display: inline-flex; align-items: center; }
+.boton:disabled { opacity: .75; cursor: progress; }
+.mensaje .boton { margin-left: .5rem; }
+.faq details { border-bottom: 1px solid var(--linea); padding-block: .25rem; }
+.faq summary { font-size: 1.05rem; }
+.faq details > *:not(summary) { margin-top: .25rem; }
+.linea-tiempo { list-style: none; padding: 0; }
+.linea-tiempo li { border-left: 4px solid var(--primario); padding: .25rem 0 .75rem 1rem; }
+.linea-tiempo strong { display: block; color: var(--primario); }
