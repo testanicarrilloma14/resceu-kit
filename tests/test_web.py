@@ -182,3 +182,56 @@ def test_texto_grande_se_recuerda(cliente):
     cliente.post("/preferencias/texto", data=datos)
     html = cliente.get("/").get_data(as_text=True)
     assert 'data-texto="grande"' in html
+
+
+# --- UD4: heurísticas de Nielsen ------------------------------------------
+def _comprar(cliente, csrf, token):
+    return cliente.post("/checkout", data={
+        "csrf": csrf, "token_envio": token, "nombre": "Ana Ruiz",
+        "email": "ana@correo.es", "telefono": "611222333",
+        "direccion": "Calle Sol 5, 28001 Madrid", "acepta_privacidad": "si",
+    })
+
+
+def test_doble_clic_en_confirmar_no_duplica_el_pedido(cliente, app):
+    """UD4 9.1: el mismo formulario enviado dos veces crea un solo pedido."""
+    csrf = token_csrf(cliente)
+    cliente.post("/carrito/anadir", data={"csrf": csrf, "kit_id": 3, "cantidad": 2})
+    html = cliente.get("/checkout").get_data(as_text=True)
+    token = re.search(r'name="token_envio" value="([^"]+)"', html).group(1)
+    primera = _comprar(cliente, csrf, token)
+    # El navegador impaciente reenvía el mismo formulario con el carrito antiguo.
+    with cliente.session_transaction() as sesion:
+        sesion["carrito"] = {"3": 2}
+    segunda = _comprar(cliente, csrf, token)
+    assert primera.headers["Location"] == segunda.headers["Location"]
+    conexion = sqlite3.connect(app.config["DATABASE"])
+    pedidos = conexion.execute("SELECT COUNT(*) FROM pedidos").fetchone()[0]
+    stock = conexion.execute("SELECT stock FROM kits WHERE id = 3").fetchone()[0]
+    conexion.close()
+    assert pedidos == 1
+    assert stock == 60 - 2            # el stock solo se descuenta una vez
+
+
+def test_checkout_ofrece_salida_y_valida_al_salir_del_campo(cliente):
+    csrf = token_csrf(cliente)
+    cliente.post("/carrito/anadir", data={"csrf": csrf, "kit_id": 3, "cantidad": 1})
+    html = cliente.get("/checkout").get_data(as_text=True)
+    assert "Cancelar y volver al catálogo" in html
+    assert "data-validar" in html and "data-procesando" in html
+
+
+def test_hogar_sin_adulto_responsable_muestra_error(cliente):
+    html = cliente.get("/calculadora?adultos=0&ninos=2").get_data(as_text=True)
+    assert "adulto o una persona mayor responsable" in html
+
+
+def test_menos_de_3_dias_muestra_aviso_de_la_ue(cliente):
+    html = cliente.get("/calculadora?adultos=1&dias=2").get_data(as_text=True)
+    assert "recomienda prepararse para al menos 3 días" in html
+
+
+def test_pagina_de_ayuda(cliente):
+    html = cliente.get("/ayuda").get_data(as_text=True)
+    assert "primeras 72 horas" in html
+    assert 'href="/ayuda"' in cliente.get("/").get_data(as_text=True)

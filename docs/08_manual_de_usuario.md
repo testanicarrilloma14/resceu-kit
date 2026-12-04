@@ -18,7 +18,9 @@
 2. Elige la cantidad y pulsa **Añadir**.
 3. En **Carrito** puedes cambiar cantidades (0 elimina la línea) y ver el peso total.
 4. Pulsa **Continuar con el pedido**, rellena tus datos y, si tienes título de familia numerosa, marca la casilla (15 % de descuento).
-5. Pulsa **Confirmar pedido**. El pago es **simulado**: no se cobra nada.
+5. Pulsa **Confirmar pedido**. El botón cambia a "Procesando tu pedido…" y no se puede pulsar otra vez. Aunque la conexión falle y vuelvas a enviar, **solo se registra un pedido**. El pago es **simulado**: no se cobra nada.
+   - Si un dato está mal escrito, la web te avisa en cuanto sales del campo, con un ejemplo de cómo escribirlo.
+   - ¿Te lo has pensado mejor? **Cancelar y volver al catálogo** no borra tu carrito.
 6. La **Guía de resiliencia familiar** en PDF se descarga sola a los 2 segundos. Si no empieza, pulsa **Descargar la guía (PDF)**. Guárdala en el móvil e imprímela.
 
 ### Accesibilidad
@@ -26,6 +28,12 @@
 - **Alto contraste:** botón de la cabecera. Cambia la página al instante a negro, blanco y amarillo y se recuerda para la próxima visita.
 - **Modo oscuro:** automático si tu móvil u ordenador lo usa.
 - **Teclado:** `Tab` avanza, `Mayús + Tab` retrocede e `Intro` activa. El primer `Tab` muestra "Saltar al contenido principal".
+
+- **Batería baja:** si tu móvil está por debajo del 10 % y no carga, la web te propone el modo emergencia (alto contraste), que se lee mejor y gasta menos.
+- **Ayuda:** en el menú, **Ayuda** explica qué hacer en las primeras 72 horas y responde a las dudas más comunes.
+
+### Versión de escritorio
+Ejecuta `python app_gui_resceu.py`. Escribe cuántas personas sois, pulsa **Intro** y verás el agua, la comida y los kits recomendados. **Modo emergencia** cambia a negro y amarillo.
 
 ### Durante una Alerta Roja
 Una banda roja en todas las páginas indica la zona afectada. Los **kits médicos** se reservan para Protección Civil y no se pueden comprar. Del resto, cada hogar puede comprar como máximo **2 unidades de cada kit**. Ante un peligro inmediato, llama al **112**.
@@ -52,5 +60,7 @@ Una banda roja en todas las páginas indica la zona afectada. Los **kits médico
 | :--- | :--- |
 | "Faltan variables de entorno" al arrancar | Ejecuta `python scripts/generar_env.py`. |
 | "La base de datos es de una versión anterior" | Borra `resceu_kit.db` y vuelve a arrancar. |
+| "Tu pedido ya se había registrado" | Has enviado el mismo pedido dos veces. Solo cuenta una y no se cobra dos veces. |
+| "No module named tkinter" | En Linux: `sudo apt install python3-tk`. En Windows, reinstala Python marcando "tcl/tk". |
 | "El formulario ha caducado" | Recarga la página y vuelve a enviar el formulario. |
 | He olvidado la contraseña del panel | Borra `.env` y `resceu_kit.db` y repite la instalación (se pierden los pedidos de prueba). |

@@ -1,4 +1,5 @@
 """Carrito, checkout y confirmación con guía PDF (RF-03, RF-05)."""
+import secrets
 import sqlite3
 
 from flask import (
@@ -7,7 +8,7 @@ from flask import (
 )
 
 from app.database import obtener_conexion
-from app.exceptions import DatosContactoInvalidosError
+from app.exceptions import DatosContactoInvalidosError, PedidoDuplicadoError
 from app.models import DatosEnvio, Hogar, Kit, NecesidadesEspeciales
 from app.repositories import kit_repository, pedido_repository
 from app.services import calculadora, carrito_service, guia_service, pedido_service
@@ -163,18 +164,34 @@ def checkout() -> ResponseReturnValue:
                 dias=session.get("dias", calculadora.DIAS_POR_DEFECTO),
                 alerta_activa=_alerta(),
                 limite_alerta=current_app.config["LIMITE_ALERTA"],
+                token_envio=datos.get("token_envio") or None,
             )
         except DatosContactoInvalidosError as error:
             errores = error.errores
+        except PedidoDuplicadoError as duplicado:
+            # Segundo clic en "Confirmar": se muestra el pedido que ya existe.
+            session.pop("carrito", None)
+            session["pedidos"] = [*session.get("pedidos", []), duplicado.codigo][-10:]
+            flash(duplicado.mensaje_usuario, "aviso")
+            return redirect(url_for("compra.confirmacion", codigo=duplicado.codigo))
         else:
             session.pop("carrito", None)
+            session.pop("token_envio", None)
             session["pedidos"] = [*session.get("pedidos", []), codigo][-10:]
             return redirect(url_for("compra.confirmacion", codigo=codigo))
     totales = precios.calcular_totales(
         resumen.total_centimos, datos.get("familia_numerosa") == "si"
     )
+    # Un código nuevo por cada pedido que se empieza (no por cada recarga).
+    if "token_envio" not in session:
+        session["token_envio"] = secrets.token_urlsafe(16)
     return render_template(
-        "checkout.html", resumen=resumen, errores=errores, datos=datos, totales=totales
+        "checkout.html",
+        resumen=resumen,
+        errores=errores,
+        datos=datos,
+        totales=totales,
+        token_envio=session["token_envio"],
     ), (422 if errores else 200)
 
 

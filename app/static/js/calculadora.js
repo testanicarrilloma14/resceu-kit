@@ -54,9 +54,9 @@
     if (!agua || !kcal) {
       return;
     }
-    if (resultado.personas === 0) {
+    if (leerNumero("adultos") + leerNumero("ancianos") === 0) {
       agua.textContent = "—";
-      kcal.textContent = "indica al menos una persona";
+      kcal.textContent = "indica al menos un adulto o una persona mayor";
       return;
     }
     agua.textContent = resultado.aguaLitros + " litros";

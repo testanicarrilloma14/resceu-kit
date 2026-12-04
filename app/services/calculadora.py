@@ -14,6 +14,7 @@ from app.exceptions import DatosHogarInvalidosError
 from app.models import Hogar, Necesidades, NecesidadesEspeciales, Recomendacion
 
 DIAS_POR_DEFECTO = 3               # 72 horas (Informe Niinistö)
+DIAS_RECOMENDADOS_UE = 3           # por debajo se muestra un aviso, no un error
 DIAS_MINIMO = 1
 DIAS_MAXIMO = 14
 LITROS_PERSONA_DIA = 3             # dato del enunciado
@@ -67,6 +68,11 @@ def validar_hogar(hogar: Hogar) -> None:
         raise DatosHogarInvalidosError(
             "Hogar sin personas",
             "Indica al menos una persona en el hogar.",
+        )
+    if hogar.adultos + hogar.ancianos == 0:
+        raise DatosHogarInvalidosError(
+            "Hogar sin persona responsable",
+            "Indica al menos un adulto o una persona mayor responsable del hogar.",
         )
 
 

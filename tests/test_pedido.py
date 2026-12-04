@@ -139,3 +139,33 @@ def test_checkout_rechazado_queda_en_el_log(
     avisos = [r for r in caplog.records if r.levelname == "WARNING"]
     assert avisos and "Stock insuficiente" in avisos[0].getMessage()
     assert "600 123 456" not in caplog.text
+
+
+def test_envio_simultaneo_lo_frena_la_base_de_datos(
+    conexion, cifrador, datos_envio, hogar, monkeypatch
+):
+    """Dos clics a la vez: la comprobación previa no ve el primer pedido,
+    pero la restricción UNIQUE de token_envio rechaza el segundo y el
+    ROLLBACK devuelve el stock."""
+    from app.exceptions import PedidoDuplicadoError
+    from app.repositories import pedido_repository
+
+    kit_id = id_por_sku(conexion, "MED-BOT")
+    pedido_service.confirmar_pedido(
+        conexion, {kit_id: 1}, datos_envio, hogar, cifrador, token_envio="abc"
+    )
+    stock_tras_primero = stock(conexion, kit_id)
+    real = pedido_repository.buscar_codigo_por_token
+    llamadas = []
+
+    def precheck_ciego(con, token):
+        llamadas.append(token)
+        return None if len(llamadas) == 1 else real(con, token)
+
+    monkeypatch.setattr(pedido_repository, "buscar_codigo_por_token", precheck_ciego)
+    with pytest.raises(PedidoDuplicadoError):
+        pedido_service.confirmar_pedido(
+            conexion, {kit_id: 1}, datos_envio, hogar, cifrador, token_envio="abc"
+        )
+    assert stock(conexion, kit_id) == stock_tras_primero
+    assert conexion.execute("SELECT COUNT(*) FROM pedidos").fetchone()[0] == 1

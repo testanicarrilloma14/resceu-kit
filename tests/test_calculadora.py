@@ -157,3 +157,9 @@ def test_consejos_personalizados_empiezan_por_lo_mas_urgente():
 
 def test_hogar_sin_necesidades_no_recibe_consejos():
     assert calculadora.generar_consejos(Hogar(adultos=2)) == []
+
+
+def test_hogar_solo_con_ninos_no_es_valido():
+    """UD4, prevención de errores: siempre hay un adulto o mayor responsable."""
+    with pytest.raises(DatosHogarInvalidosError):
+        calculadora.calcular_necesidades(Hogar(ninos=2, bebes=1))
